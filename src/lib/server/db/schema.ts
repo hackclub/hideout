@@ -302,7 +302,7 @@ export const bugs = pgTable(
 		raccoonId: integer('raccoon_id')
 			.notNull()
 			.references(() => users.id),
-		prUrl: text('pr_url').notNull().unique(),
+		prUrl: text('pr_url').notNull(),
 		prNumber: integer('pr_number').notNull(),
 		prTitle: text('pr_title').notNull(),
 		proposedSeverity: severity('proposed_severity').notNull(),
@@ -330,7 +330,10 @@ export const bugs = pgTable(
 	(t) => [
 		index('bugs_ship').on(t.shipId),
 		index('bugs_global').on(t.globalId),
-		index('bugs_raccoon').on(t.raccoonId)
+		index('bugs_raccoon').on(t.raccoonId),
+		uniqueIndex('bugs_pr_url_live')
+			.on(t.prUrl)
+			.where(sql`status <> 'withdrawn'`)
 	]
 );
 

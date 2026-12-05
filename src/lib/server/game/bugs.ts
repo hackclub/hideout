@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { db, isUniqueViolation, schema, type Tx } from '../db/index.js';
 import { now } from '../clock.js';
 import { logAudit } from '../audit.js';
@@ -75,7 +75,12 @@ export async function submitFix(
 	const [dupe] = await db
 		.select({ id: schema.bugs.id })
 		.from(schema.bugs)
-		.where(eq(schema.bugs.prUrl, `https://github.com/${pr.repo.full}/pull/${pr.number}`));
+		.where(
+			and(
+				eq(schema.bugs.prUrl, `https://github.com/${pr.repo.full}/pull/${pr.number}`),
+				ne(schema.bugs.status, 'withdrawn')
+			)
+		);
 	if (dupe) throw new GameError('That PR was already handed in.');
 
 	const info = await github.getPr(pr.repo, pr.number);

@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { config } from '#lib/server/config.js';
 import { markMerged } from '#lib/server/game/bugs.js';
@@ -31,7 +31,9 @@ export const POST: RequestHandler = async ({ request }) => {
 	const [bug] = await db
 		.select()
 		.from(schema.bugs)
-		.where(eq(schema.bugs.prUrl, pr.html_url.toLowerCase()));
+		.where(
+			and(eq(schema.bugs.prUrl, pr.html_url.toLowerCase()), ne(schema.bugs.status, 'withdrawn'))
+		);
 	if (!bug) return new Response(null, { status: 204 });
 	const r = await roundById(bug.roundId);
 	const at = pr.merged_at ? new Date(pr.merged_at) : new Date();
