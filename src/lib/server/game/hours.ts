@@ -182,8 +182,7 @@ export async function reviewBreakHours(
 				.select()
 				.from(schema.justifications)
 				.where(eq(schema.justifications.assignmentId, a.id));
-			// Technical features for fixes come from the PR titles, so reviewers don't write them.
-			const qi = settleQi(input.qi, kept, hours < max, false);
+			const qi = settleQi(input.qi, kept, hours < max);
 			await tx
 				.insert(schema.justifications)
 				.values({ assignmentId: a.id, ...qi })

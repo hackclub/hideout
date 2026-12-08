@@ -197,13 +197,18 @@ const fixInput = (over: Partial<UnifiedFixInput> = {}): UnifiedFixInput => ({
 		demoUrl: 'https://mayabuilds.github.io/pocket-forge',
 		screenshotUrl: '/uploads/fix.png',
 		hackatimeProject: 'pocket-forge-fork',
+		note: 'Fixed the crash when loading an empty save and escaped item names in the shop.',
 		hoursFrom: new Date('2026-11-16T00:00:00-05:00'),
 		claimedHours: 4,
 		approvedHours: 4,
 		reviewNote: null,
 		reviewedAt: new Date('2026-11-20T09:00:00Z')
 	},
-	qi: { features: '', deflation: '', notes: 'Tested the demo, both fixes are in.' },
+	qi: {
+		features: 'First time in this codebase, traced the save loader to find the crash.',
+		deflation: '',
+		notes: 'Tested the demo, both fixes are in.'
+	},
 	target: {
 		shipId: 9,
 		name: 'Pocket Forge',
@@ -259,12 +264,16 @@ describe('unified fields for shipped fixes', () => {
 		expect(unifiedFixFields(fixInput()).hideout_ship_id).not.toBe(shipId);
 	});
 
-	it('says which project it fixes, the round and the PR links', () => {
-		const d = unifiedFixFields(fixInput()).Description as string;
-		expect(d).toContain('Pocket Forge (https://github.com/noahdev/pocket-forge)');
-		expect(d).toContain('round 2');
-		expect(d).toContain('- https://github.com/noahdev/pocket-forge/pull/3');
-		expect(d).toContain('- https://github.com/noahdev/pocket-forge/pull/5');
+	it('uses what the raccoon said they worked on as the description', () => {
+		expect(unifiedFixFields(fixInput()).Description).toBe(
+			'Fixed the crash when loading an empty save and escaped item names in the shop.'
+		);
+	});
+
+	it('warns when the technical features are missing', () => {
+		const bare = fixInput({ qi: { features: '', deflation: '', notes: 'ok' } });
+		expect(unifiedFixFields(bare)[J.features]).toBeUndefined();
+		expect(unifiedFixWarnings(bare)).toEqual(['No technical features.']);
 	});
 
 	it('describes a global target without a ship page or frozen commit', () => {
@@ -290,7 +299,7 @@ describe('unified fields for shipped fixes', () => {
 		expect(f[J.projects]).toBe('pocket-forge-fork 11/16/2026-11/23/2026');
 		expect(f[J.id]).toBe('ht-maya');
 		expect(f[J.features]).toBe(
-			'Fixes to Pocket Forge:\n- Fix crash on empty save (https://github.com/noahdev/pocket-forge/pull/3)\n- Escape item names (https://github.com/noahdev/pocket-forge/pull/5)'
+			'First time in this codebase, traced the save loader to find the crash.'
 		);
 		expect(f[J.deflation]).toBeUndefined();
 		const text = more(fixInput());
@@ -315,7 +324,7 @@ describe('unified fields for shipped fixes', () => {
 
 	it('fills the deflation column when hours were cut', () => {
 		const cut = fixInput({
-			qi: { features: '', deflation: 'Half of it was setting up the deploy.', notes: 'ok' }
+			qi: { features: 'x', deflation: 'Half of it was setting up the deploy.', notes: 'ok' }
 		});
 		cut.fix = { ...cut.fix, approvedHours: 2.5 };
 		const f = unifiedFixFields(cut);

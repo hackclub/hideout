@@ -124,6 +124,7 @@ async function fixInput(assignmentId: number): Promise<UnifiedFixInput | null> {
 			demoUrl: a.forkDemoUrl!,
 			screenshotUrl: a.forkScreenshotUrl,
 			hackatimeProject: a.hackatimeProject ?? '',
+			note: a.note ?? '',
 			hoursFrom: fixWindowStart(row.round, !!global, a.createdAt),
 			claimedHours: a.claimedHours ?? 0,
 			approvedHours: a.approvedHours ?? 0,

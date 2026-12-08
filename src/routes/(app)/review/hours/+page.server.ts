@@ -42,7 +42,11 @@ export const actions: Actions = {
 					approve,
 					hours,
 					note: str(f, 'note'),
-					qi: { features: '', deflation: str(f, 'deflation'), notes: str(f, 'justification') }
+					qi: {
+						features: str(f, 'features'),
+						deflation: str(f, 'deflation'),
+						notes: str(f, 'justification')
+					}
 				});
 			},
 			approve ? 'Hours approved and paid.' : 'Hours not approved.'

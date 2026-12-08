@@ -156,6 +156,7 @@ export type UnifiedFixInput = {
 		demoUrl: string;
 		screenshotUrl: string | null;
 		hackatimeProject: string;
+		note: string;
 		hoursFrom: Date;
 		claimedHours: number;
 		approvedHours: number;
@@ -171,14 +172,6 @@ export type UnifiedFixInput = {
 	reviewer: { name: string } | null;
 };
 
-export function fixDescription({ target, prs, season, round }: UnifiedFixInput) {
-	return [
-		`Bug fixes for ${target.name} (${target.repoUrl}), made in break week of Hideout ${season.name}, round ${round.number}.`,
-		'Fix PRs:',
-		...prs.map((p) => `- ${p.url}`)
-	].join('\n');
-}
-
 export function unifiedFixFields(input: UnifiedFixInput): Record<string, unknown> {
 	const { appUrl, fix, qi, target, prs, user, season, round, reviewer } = input;
 	return {
@@ -186,18 +179,12 @@ export function unifiedFixFields(input: UnifiedFixInput): Record<string, unknown
 		...userFields(user),
 		'Code URL': fix.forkUrl,
 		'Playable URL': fix.demoUrl,
-		Description: fixDescription(input),
+		Description: fix.note,
 		Screenshot: fix.screenshotUrl ? [{ url: absoluteUrl(fix.screenshotUrl, appUrl) }] : undefined,
 		'Optional - Override Hours Spent': fix.approvedHours,
 		'Justification - Hackatime Project Name(s) + Date Range(s)': `${fix.hackatimeProject} ${mdy(fix.hoursFrom)}-${mdy(round.breakEndsAt)}`,
 		'Justification - Submitter Hackatime ID': user.hackatimeUserId ?? undefined,
-		'Justification - Specific Technical Features': [
-			qi?.features,
-			`Fixes to ${target.name}:`,
-			...prs.map((p) => `- ${p.title} (${p.url})`)
-		]
-			.filter(Boolean)
-			.join('\n'),
+		'Justification - Specific Technical Features': qi?.features || undefined,
 		'Justification - Deflation Justification': deflation(
 			fix.claimedHours,
 			fix.approvedHours,
@@ -269,6 +256,7 @@ export function unifiedFixWarnings({ fix, qi, prs, user, round }: UnifiedFixInpu
 		!prs.length && 'No fix PRs left standing.',
 		!qi &&
 			'Approved before the QI box, so the note to the raccoon stands in for the justification.',
+		!qi?.features && 'No technical features.',
 		fix.approvedHours < fix.claimedHours &&
 			!(qi ? qi.deflation : fix.reviewNote)?.trim() &&
 			'Deflated with no reason.'

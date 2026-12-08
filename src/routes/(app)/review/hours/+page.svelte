@@ -131,6 +131,15 @@
 							<textarea id="n-{c.a.id}" name="note"></textarea>
 						</div>
 						<div>
+							<label for="f-{c.a.id}">
+								Technical features <span class="hint">
+									For QI, needed to approve. What the fixes took that explains the hours, not just
+									the stack.
+								</span>
+							</label>
+							<textarea id="f-{c.a.id}" name="features" rows="2"></textarea>
+						</div>
+						<div>
 							<label for="d-{c.a.id}">
 								Deflation reason <span class="hint">
 									For QI, needed if you lowered the hours. Just the why, the numbers get added.
