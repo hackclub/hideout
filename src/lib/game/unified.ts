@@ -17,6 +17,7 @@ export type UnifiedInput = {
 		reviewNote: string | null;
 		reviewedAt: Date | null;
 		createdAt: Date;
+		hoursFrom?: Date | null;
 	};
 	qi: Qi | null;
 	user: {
@@ -105,7 +106,8 @@ const paragraphs = (...parts: (string | false | null | undefined)[]) =>
 export function unifiedFields(input: UnifiedInput): Record<string, unknown> {
 	const { appUrl, ship, qi, user, project, season, round, reviewer } = input;
 	const approved = ship.approvedHours ?? 0;
-	const range = `${mdy(round.buildStartsAt)}-${mdy(ship.createdAt)}`;
+	const from = ship.hoursFrom ?? round.buildStartsAt;
+	const range = `${mdy(from)}-${mdy(ship.createdAt)}`;
 	return {
 		hideout_ship_id: String(ship.id),
 		...userFields(user),
@@ -140,7 +142,7 @@ export function unifiedFields(input: UnifiedInput): Record<string, unknown> {
 				.join('\n')
 		),
 		'Optional - Override Duplicate Justification': project.updateDescription
-			? `Update to a project started or shipped before this round. What's new: ${project.updateDescription}\nThe hours only count time since this round's build start (${mdy(round.buildStartsAt)}), so nothing is counted twice.`
+			? `Update to a project started before the season or shipped before. What's new: ${project.updateDescription}\nThe hours only count time since ${mdy(from)}, so nothing is counted twice.`
 			: undefined,
 		'Optional - Override Age Justification': ageNote(user.birthday, ship.createdAt, 'they shipped')
 	};
@@ -154,6 +156,7 @@ export type UnifiedFixInput = {
 		demoUrl: string;
 		screenshotUrl: string | null;
 		hackatimeProject: string;
+		hoursFrom: Date;
 		claimedHours: number;
 		approvedHours: number;
 		reviewNote: string | null;
@@ -186,7 +189,7 @@ export function unifiedFixFields(input: UnifiedFixInput): Record<string, unknown
 		Description: fixDescription(input),
 		Screenshot: fix.screenshotUrl ? [{ url: absoluteUrl(fix.screenshotUrl, appUrl) }] : undefined,
 		'Optional - Override Hours Spent': fix.approvedHours,
-		'Justification - Hackatime Project Name(s) + Date Range(s)': `${fix.hackatimeProject} ${mdy(round.breakStartsAt)}-${mdy(round.breakEndsAt)}`,
+		'Justification - Hackatime Project Name(s) + Date Range(s)': `${fix.hackatimeProject} ${mdy(fix.hoursFrom)}-${mdy(round.breakEndsAt)}`,
 		'Justification - Submitter Hackatime ID': user.hackatimeUserId ?? undefined,
 		'Justification - Specific Technical Features': [
 			qi?.features,

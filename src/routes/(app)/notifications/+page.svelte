@@ -35,7 +35,9 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="muted">Nothing yet. News about your project, fixes and orders shows up here.</p>
+		<p class="muted">
+			Nothing yet. Updates about your projects, fixes, and orders show up here.
+		</p>
 	{/if}
 </section>
 

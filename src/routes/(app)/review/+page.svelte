@@ -48,7 +48,7 @@
 	const steps = $derived(
 		data.round
 			? [
-					{ key: 'build', label: 'Build week starts', at: data.round.buildStartsAt },
+					{ key: 'build', label: 'Build starts', at: data.round.buildStartsAt },
 					{ key: 'break', label: 'Break week starts', at: data.round.breakStartsAt },
 					{ key: 'scoring', label: 'Break week ends', at: data.round.breakEndsAt },
 					{ key: 'ready', label: 'Merge deadline', at: data.round.scoringEndsAt }

@@ -56,10 +56,14 @@
 		['checkRates', 'Share of fixes that get a spot check [minor, major, critical], 0 to 1.'],
 		[
 			'shipMinHours',
-			'Minimum hours for each ship in a round, lowest first. Its length is the most ships a round.'
+			'Minimum hours for each ship in a round, lowest first. Ships past the end need the last value, so [6] means any number of 6h+ ships.'
 		],
 		['globalMultiplier', 'Global target fixes pay fixPoints times this. 0.8 means 4, 12, 32.'],
-		['globalMinStars', 'Stars a repo outside the Hack Club org needs to be a global target.']
+		['globalMinStars', 'Stars a repo outside the Hack Club org needs to be a global target.'],
+		[
+			'globalPointsCap',
+			'Most points one raccoon can earn from global target fixes in a round. 0 is no cap.'
+		]
 	];
 
 	const blockers = $derived(
@@ -100,7 +104,7 @@
 							<input type="hidden" name="roundId" value={r.id} />
 							<Fields>
 								<div class="field">
-									<label for="b-{r.id}">Build week starts</label>
+									<label for="b-{r.id}">Build starts</label>
 									<input
 										id="b-{r.id}"
 										type="datetime-local"
@@ -265,7 +269,7 @@
 		{#snippet aside()}
 			<Panel
 				title="Leftover pool"
-				note="Acorns nobody could take after round 4 land here. Nothing pays them out, so use them for extra prizes however you like."
+				note="Acorns nobody could take after the last round land here. Nothing pays them out, so use them for extra prizes however you like."
 			>
 				<form method="POST" action="?/prize" use:enhance={keep}>
 					<input type="hidden" name="seasonId" value={data.season.id} />

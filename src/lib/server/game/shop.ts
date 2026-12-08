@@ -5,6 +5,7 @@ import { logAudit } from '../audit.js';
 import { notify } from '../notify.js';
 import { balance, lockUser } from './season.js';
 import { GameError } from './ships.js';
+import { questFor, unlockedQuestIds } from './quests.js';
 import type { SessionUser } from '../session.js';
 
 export async function placeOrder(
@@ -22,11 +23,17 @@ export async function placeOrder(
 			.from(schema.items)
 			.where(eq(schema.items.id, itemId))
 			.for('update');
-		if (!item || !item.active) throw new GameError('That item is not in the shop right now.');
+		if (!item || !item.active) throw new GameError("That item isn't in the shop right now.");
+		if (item.questId !== null && !(await unlockedQuestIds(user.id, tx)).has(item.questId)) {
+			const quest = await questFor(item.questId, tx);
+			throw new GameError(
+				`Complete the ${quest?.title ?? 'required'} quest on an approved project to unlock this.`
+			);
+		}
 		if (item.category === 'physical' && !user.address)
 			throw new GameError('Add your address on Hack Club Auth, then refresh it in settings.');
 		if (item.stock !== null && item.stock < quantity)
-			throw new GameError('Not enough left in stock.');
+			throw new GameError('Not enough in stock.');
 		if (item.maxPerUser !== null) {
 			const [{ owned }] = await tx
 				.select({ owned: sql<number>`coalesce(sum(${schema.orders.quantity}), 0)::int` })
@@ -39,12 +46,12 @@ export async function placeOrder(
 					)
 				);
 			if (owned + quantity > item.maxPerUser)
-				throw new GameError(`You can get at most ${item.maxPerUser} of these.`);
+				throw new GameError(`Limit is ${item.maxPerUser} per person.`);
 		}
 		const total = item.price * quantity;
 		const have = await balance(user.id, tx);
 		if (have < total)
-			throw new GameError(`You need ${total} acorns, you have ${Math.floor(have)}.`);
+			throw new GameError(`You need ${total} acorns, and you have ${Math.floor(have)}.`);
 
 		const [order] = await tx
 			.insert(schema.orders)
@@ -134,11 +141,13 @@ export async function setOrderStatus(
 					.where(eq(schema.items.id, item.id));
 		}
 		if (!own) {
+			const statusLabel =
+				status === 'fulfilled' ? 'sent' : status === 'rejected' ? 'declined' : status;
 			await notify(
 				order.userId,
 				{
 					kind: `order.${status}`,
-					title: `Order #${order.id} is ${status}`,
+					title: `Order #${order.id} ${statusLabel}`,
 					body: extra.staffNote ?? (extra.tracking ? `Tracking: ${extra.tracking}` : ''),
 					link: '/shop/orders'
 				},

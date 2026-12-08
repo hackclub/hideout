@@ -16,8 +16,8 @@
 <header class="page-head">
 	<h1>Your orders</h1>
 	<p>
-		We take the acorns when you order and give them back if it gets rejected. You can cancel while
-		it's pending. <a href="/shop">Back to the shop</a>
+		We take the acorns when you order and give them back if it's cancelled or declined. You can
+		cancel while it's pending. <a href="/shop">Back to shop</a>
 	</p>
 </header>
 
@@ -40,7 +40,7 @@
 						{#if o.order.tracking}<span class="meta">
 								Tracking: <span class="mono">{o.order.tracking}</span>
 							</span>{/if}
-						{#if o.order.staffNote}<span class="meta">Note from us: {o.order.staffNote}</span>{/if}
+						{#if o.order.staffNote}<span class="meta">Note: {o.order.staffNote}</span>{/if}
 					</div>
 					<div class="side">
 						{#if o.order.status === 'pending'}

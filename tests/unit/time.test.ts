@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { etDay, etInput, parseEt } from '../../src/lib/game/time.js';
 import { when } from '../../src/lib/game/labels.js';
-import { roundDates } from '../../src/lib/game/phase.js';
 
 describe('new york time', () => {
 	it('reads a wall time as new york time in winter and summer', () => {
@@ -25,15 +24,6 @@ describe('new york time', () => {
 
 	it('labels times the same way wherever the code runs', () => {
 		expect(when(new Date('2026-11-24T05:00:00Z'))).toBe('Nov 24, 12:00 AM ET');
-	});
-
-	it('keeps every season 1 round on midnight new york time', () => {
-		const start = new Date('2026-11-24T00:00:00-05:00');
-		for (let n = 1; n <= 4; n++) {
-			const r = roundDates(start, n);
-			for (const d of [r.buildStartsAt, r.breakStartsAt, r.breakEndsAt])
-				expect(etInput(d).slice(11)).toBe('00:00');
-		}
 	});
 
 	it('rejects junk', () => {

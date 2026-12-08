@@ -32,21 +32,20 @@ export function pickCurrent<T extends RoundTimes>(rounds: T[], now: Date): T | n
 
 export const phaseLabel: Record<Phase, string> = {
 	upcoming: 'Starting soon',
-	build: 'Build week',
+	build: 'Build round',
 	break: 'Break week',
 	scoring: 'Wrapping up',
 	ready: 'Counting acorns',
 	closed: 'Round over'
 };
 
-export function roundDates(seasonStart: Date, number: number) {
-	const day = 864e5;
-	const buildStartsAt = new Date(seasonStart.getTime() + (number - 1) * 14 * day);
-	return {
-		buildStartsAt,
-		breakStartsAt: new Date(buildStartsAt.getTime() + 7 * day),
-		breakEndsAt: new Date(buildStartsAt.getTime() + 14 * day)
-	};
+// Globals picked during build count from build start; anything picked in break week (all of round 1) counts from break start.
+export function fixWindowStart(
+	round: Pick<RoundTimes, 'buildStartsAt' | 'breakStartsAt'>,
+	global: boolean,
+	pickedAt: Date
+) {
+	return global && pickedAt < round.breakStartsAt ? round.buildStartsAt : round.breakStartsAt;
 }
 
 export type RoundProgress = {

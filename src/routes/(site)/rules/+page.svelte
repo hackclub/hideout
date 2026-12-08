@@ -25,15 +25,16 @@
 			<h2>An example round</h2>
 			<div class="example">
 				<p>
-					Say a round has 100 people and 1,600 approved hours. The pool is 16,000 acorns. Everyone
-					earns 3,200 points in total, so each point is worth 5 acorns.
+					Say a round has 100 people and 1,600 approved hours. At 5 acorns an hour, the bonus pool
+					is 8,000 acorns. Everyone earns 2,000 points total, so each point is worth 4 acorns.
 				</p>
 				<p>
-					Obay logs 10 hours building and 6 hours breaking, which is 160 acorns. Two of his fixes
-					get merged, a major (15) and a minor (5). His tier 2 project had one minor bug, and he
-					merged that fix himself (20 − 1 = 19). That's 39 points, so 195 bonus acorns.
+					Obay logs 10 hours building and 6 hours breaking. At 15 acorns an hour, that's 240 base
+					acorns. Two of his fixes get merged, a major (15) and a minor (5). His Tier 2 project had
+					one minor bug, and he merged the fix himself (20 - 1 = 19). That's 39 points, or 156 bonus
+					acorns.
 				</p>
-				<p><strong>His round: 355 acorns, about $89 in the Shop, for 16 hours.</strong></p>
+				<p><strong>His round: 396 acorns ($99 in the shop) for 16 hours.</strong></p>
 			</div>
 		</section>
 	</article>

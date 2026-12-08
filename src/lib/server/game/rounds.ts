@@ -73,8 +73,8 @@ export async function generateAssignments(roundId: number, actorId: number | nul
 				id,
 				{
 					kind: 'targets',
-					title: 'Break week! Your targets are ready',
-					body: '3 projects are waiting for you to try and break them!',
+					title: 'Break week is on! Your targets are ready',
+					body: '3 projects are waiting for you to break. Go find some bugs :)',
 					link: '/break',
 					dedupeKey: `targets.${roundId}.${id}`
 				},
@@ -273,8 +273,8 @@ export async function closeRound(admin: SessionUser, roundId: number) {
 				row.userId,
 				{
 					kind: 'round.paid',
-					title: `Round ${p.round.number} is counted`,
-					body: `${row.points} points, ${row.bonus} bonus acorns from the pool.`,
+					title: `Round ${p.round.number} is wrapped up!`,
+					body: `You finished with ${row.points} points and earned ${row.bonus} bonus acorns from the pool.`,
 					link: '/home',
 					dedupeKey: `round.paid.${roundId}.${row.userId}`
 				},

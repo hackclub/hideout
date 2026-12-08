@@ -25,7 +25,7 @@
 	{#if lead.action}<a class="btn" href={lead.action.href}>{lead.action.label}</a>{/if}
 
 	{#if later.length}
-		<ul class="list" aria-label="Also to do">
+		<ul class="list" aria-label="Up next">
 			{#each later as s (s.key)}
 				<li>
 					<span class="todo" aria-hidden="true"></span>
@@ -44,7 +44,7 @@
 		</form>
 		<h2>Invite a friend</h2>
 		<p class="help">
-			When they ship, you get {INVITER_ACORNS} acorns and they get {FRIEND_ACORNS}.
+			Share your link. When they ship, you get {INVITER_ACORNS} acorns and they get {FRIEND_ACORNS}.
 		</p>
 		<InviteLink {...data.invite} />
 	</article>
@@ -65,7 +65,7 @@
 							{t.owner ? `by ${t.owner.split(' ')[0]}` : 'Global target'}
 						</span>
 						<span class="chip {t.status.tone}">{t.status.text}</span>
-						{#if t.rejected}<span class="chip bad">Rejected, best to stop here</span>{/if}
+						{#if t.rejected}<span class="chip bad">Project rejected</span>{/if}
 					</span>
 				</a>
 			</li>

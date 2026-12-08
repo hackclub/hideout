@@ -14,7 +14,7 @@ import {
 	type SQL
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { db, schema } from '../db/index.js';
+import { db, isUniqueViolation, schema } from '../db/index.js';
 import { now } from '../clock.js';
 import { logAudit } from '../audit.js';
 import { notify } from '../notify.js';
@@ -27,6 +27,7 @@ import {
 	balance,
 	currentSeason,
 	lockUser,
+	roundConfig,
 	seasonConfig,
 	viewRound,
 	type RoundView
@@ -57,7 +58,7 @@ export async function allRounds(): Promise<StaffRound[]> {
 		.innerJoin(schema.seasons, eq(schema.seasons.id, schema.rounds.seasonId))
 		.orderBy(asc(schema.rounds.buildStartsAt));
 	return rows.map(({ round, season }) => {
-		const config = seasonConfig(season);
+		const config = roundConfig(season, round);
 		return { ...viewRound(round, config), seasonName: season.name, config };
 	});
 }
@@ -243,6 +244,7 @@ export async function shipQueue(status: string) {
 				claimedHours: schema.ships.claimedHours,
 				approvedHours: schema.ships.approvedHours,
 				createdAt: schema.ships.createdAt,
+				hoursFrom: schema.ships.hoursFrom,
 				reviewedAt: schema.ships.reviewedAt,
 				userId: schema.ships.userId
 			},
@@ -267,7 +269,7 @@ export async function shipQueue(status: string) {
 		return {
 			...r,
 			shippedAt,
-			perDay: hoursPerDay(r.ship.claimedHours, r.round.buildStartsAt, shippedAt)
+			perDay: hoursPerDay(r.ship.claimedHours, r.ship.hoursFrom ?? r.round.buildStartsAt, shippedAt)
 		};
 	});
 	if (status === 'pending' || status === 'changes')
@@ -299,7 +301,7 @@ export async function shipDetail(id: number) {
 		.innerJoin(schema.seasons, eq(schema.seasons.id, schema.rounds.seasonId))
 		.where(eq(schema.ships.id, id));
 	if (!row) return null;
-	const config = seasonConfig(row.season);
+	const config = roundConfig(row.season, row.round);
 	const round = viewRound(row.round, config);
 
 	const names = async (userId: number | null) => {
@@ -352,7 +354,11 @@ export async function shipDetail(id: number) {
 		round,
 		config,
 		shippedAt,
-		perDay: hoursPerDay(row.ship.claimedHours, row.round.buildStartsAt, shippedAt),
+		perDay: hoursPerDay(
+			row.ship.claimedHours,
+			row.ship.hoursFrom ?? row.round.buildStartsAt,
+			shippedAt
+		),
 		reviewer: await names(row.ship.reviewerId),
 		verdictBy: await names(row.ship.verdictBy),
 		kairosExemptBy: await names(row.project.kairosExemptBy),
@@ -521,6 +527,7 @@ export async function hoursQueue() {
 			round: {
 				id: schema.rounds.id,
 				number: schema.rounds.number,
+				buildStartsAt: schema.rounds.buildStartsAt,
 				breakStartsAt: schema.rounds.breakStartsAt,
 				breakEndsAt: schema.rounds.breakEndsAt
 			}
@@ -677,7 +684,8 @@ const WHOLE_KEYS = [
 	'responseHours',
 	'scoringHours',
 	'maxPairPrsPerRound',
-	'globalMinStars'
+	'globalMinStars',
+	'globalPointsCap'
 ];
 
 export function checkSeasonConfig(text: string, current: SeasonConfig): SeasonConfig {
@@ -770,6 +778,7 @@ export type ItemInput = {
 	maxPerUser: number | null;
 	imageUrl: string;
 	logos: string[];
+	questId: number | null;
 	active: boolean;
 	sort: number;
 };
@@ -815,6 +824,13 @@ export async function saveItem(admin: SessionUser, id: number | null, input: Ite
 	if (logos.length > 6 || logos.some((l) => !/^[a-z0-9_]+$/.test(l)))
 		throw new GameError('Logos should be up to 6 Simple Icons names, like apple, framework.');
 	if (!Number.isInteger(input.sort)) throw new GameError('Sort must be a whole number.');
+	if (input.questId !== null) {
+		const [quest] = await db
+			.select({ id: schema.quests.id })
+			.from(schema.quests)
+			.where(eq(schema.quests.id, input.questId));
+		if (!quest) throw new GameError('That quest does not exist.');
+	}
 	const values = {
 		name,
 		blurb: input.blurb.trim().slice(0, 500),
@@ -830,6 +846,7 @@ export async function saveItem(admin: SessionUser, id: number | null, input: Ite
 		maxPerUser: input.maxPerUser,
 		imageUrl: imageUrl || null,
 		logos,
+		questId: input.questId,
 		active: input.active,
 		sort: input.sort
 	};
@@ -846,6 +863,67 @@ export async function saveItem(admin: SessionUser, id: number | null, input: Ite
 	const [saved] = await db.insert(schema.items).values(values).returning();
 	await logAudit(admin.id, 'item.created', { type: 'item', id: saved.id }, values);
 	return saved;
+}
+
+export type QuestInput = {
+	title: string;
+	slug: string;
+	description: string;
+	active: boolean;
+	sort: number;
+};
+
+export async function shopQuests() {
+	const quests = await db
+		.select()
+		.from(schema.quests)
+		.orderBy(asc(schema.quests.sort), asc(schema.quests.id));
+	const entries = await db
+		.select({
+			questId: schema.questEntries.questId,
+			status: schema.questEntries.status,
+			n: sql<number>`count(*)::int`
+		})
+		.from(schema.questEntries)
+		.groupBy(schema.questEntries.questId, schema.questEntries.status);
+	const count = (questId: number, status: string) =>
+		entries.find((e) => e.questId === questId && e.status === status)?.n ?? 0;
+	return quests.map((q) => ({
+		...q,
+		pending: count(q.id, 'pending'),
+		approved: count(q.id, 'approved')
+	}));
+}
+
+export async function saveQuest(admin: SessionUser, id: number | null, input: QuestInput) {
+	const title = input.title.trim();
+	if (title.length < 2 || title.length > 60)
+		throw new GameError('Give the quest a title (2-60 characters).');
+	const slug = input.slug.trim();
+	if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 40)
+		throw new GameError('The slug is lowercase letters, numbers and dashes, up to 40 characters.');
+	const description = input.description.trim();
+	if (description.length > 500) throw new GameError('Keep the description under 500 characters.');
+	if (!Number.isInteger(input.sort)) throw new GameError('Sort must be a whole number.');
+	const values = { title, slug, description, active: input.active, sort: input.sort };
+	try {
+		if (id) {
+			const [saved] = await db
+				.update(schema.quests)
+				.set(values)
+				.where(eq(schema.quests.id, id))
+				.returning();
+			if (!saved) throw new GameError('Quest not found.');
+			await logAudit(admin.id, 'quest.updated', { type: 'quest', id }, values);
+			return saved;
+		}
+		const [saved] = await db.insert(schema.quests).values(values).returning();
+		await logAudit(admin.id, 'quest.created', { type: 'quest', id: saved.id }, values);
+		return saved;
+	} catch (e) {
+		if (isUniqueViolation(e)) throw new GameError('Another quest already uses that slug.');
+		throw e;
+	}
 }
 
 export const ORDER_STATUSES = [
@@ -1097,7 +1175,7 @@ export async function adjustAcorns(
 			userId,
 			{
 				kind: 'acorns.manual',
-				title: value > 0 ? `${value} acorns added` : `${Math.abs(value)} acorns taken off`,
+				title: value > 0 ? `+${value} acorns added` : `${Math.abs(value)} acorns removed`,
 				body: note.trim(),
 				link: '/shop'
 			},

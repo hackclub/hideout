@@ -19,7 +19,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		return attempt(
 			() => setOrderStatus(locals.user!, num(f, 'orderId'), 'cancelled'),
-			'Order cancelled, acorns are back.'
+			'Order cancelled. Your acorns are back!'
 		);
 	}
 };

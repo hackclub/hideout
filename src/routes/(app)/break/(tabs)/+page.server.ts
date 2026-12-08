@@ -9,16 +9,30 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = locals.user!;
-	const { raid: round, config } = await gameState();
+	const { raid, round, config, raidConfig } = await gameState();
 	const rules = {
 		responseHours: config.responseHours,
-		maxPairPrsPerRound: config.maxPairPrsPerRound,
-		globalMinStars: config.globalMinStars
+		maxPairPrsPerRound: raidConfig.maxPairPrsPerRound,
+		globalMinStars: config.globalMinStars,
+		globalPointsCap: config.globalPointsCap
 	};
-	if (!round) return { targets: [], shipped: false, config: rules, raidRound: null };
+	if (!raid || !round)
+		return {
+			targets: [],
+			shipped: false,
+			config: rules,
+			raidRound: null,
+			globalsOpen: false,
+			peersOpenAt: null
+		};
+	const targets = await targetCards(user.id, raid.id);
+	if (round.id !== raid.id)
+		targets.push(...(await targetCards(user.id, round.id)).filter((t) => t.global));
 	return {
-		targets: await targetCards(user.id, round.id),
-		raidRound: { phase: round.phase, scoringEndsAt: round.scoringEndsAt },
+		targets,
+		raidRound: { phase: raid.phase, scoringEndsAt: raid.scoringEndsAt },
+		globalsOpen: ['build', 'break'].includes(round.phase),
+		peersOpenAt: ['upcoming', 'build'].includes(round.phase) ? round.breakStartsAt : null,
 		shipped: (await shipsIn(user.id, [round.id])).length > 0,
 		config: rules
 	};

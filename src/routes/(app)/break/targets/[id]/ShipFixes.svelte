@@ -43,12 +43,11 @@
 	</p>
 {:else if prs.length === 0}
 	<p class="muted">
-		You need to submit your PR first, then deploy your fork (with fixes) and ship it here to get
-		your acorns.
+		Send at least one fix PR first, then deploy your fork and ship it here to earn acorns.
 	</p>
 {:else}
 	<p class="muted">
-		Fork the project, put your fixes in, and deploy your fork so anyone can try it
+		Deploy your fork with your fixes so anyone can try it, then ship it below.
 	</p>
 	<form
 		method="POST"
@@ -65,7 +64,7 @@
 		<input type="hidden" name="assignmentId" value={a.id} />
 		<div class="field">
 			<label for="fork">
-				Your fork <span class="hint">On your GitHub, forked from this project</span>
+				Your fork <span class="hint">Forked from this repo on your GitHub</span>
 			</label>
 			<input
 				id="fork"
@@ -78,7 +77,7 @@
 		</div>
 		<div class="field">
 			<label for="demo">
-				Demo of your fixed version <span class="hint">where people can try it :)</span>
+				Demo link <span class="hint">Where people can try your fixes :)</span>
 			</label>
 			<input
 				id="demo"
@@ -94,8 +93,8 @@
 				Screenshot
 				<span class="hint">
 					{keepScreenshot
-						? 'Leave it empty to keep the one you sent before'
-						: 'Of your fixed version. PNG, JPEG or WebP, under 5MB'}
+						? 'Leave blank to keep the current one'
+						: 'Show your fixed version (PNG, JPEG, or WebP, under 5MB)'}
 				</span>
 			</label>
 			<input
@@ -107,7 +106,7 @@
 			/>
 		</div>
 		<div class="field">
-			<span class="label">Fix PRs that go with it</span>
+			<span class="label">Fix PRs included</span>
 			<ul class="prs">
 				{#each prs as f (f.id)}
 					<li>
@@ -119,7 +118,7 @@
 		</div>
 		<div class="field">
 			<label for="ht">
-				Hackatime project for this target <span class="hint">Use a separate one for each fork</span>
+				Hackatime project <span class="hint">Use a separate folder for each target</span>
 			</label>
 			<select id="ht" name="project" required>
 				<option value="">Pick one</option>
@@ -130,12 +129,12 @@
 				{/each}
 			</select>
 			{#if htDown}
-				<span class="hint">Hackatime didn't answer. Refresh this page in a minute.</span>
+				<span class="hint">Hackatime didn't answer. Try refreshing in a minute.</span>
 			{/if}
 		</div>
 		{#if kairos === 'none'}
 			<p class="note">
-				You need Kairos to ship. Get it at <a
+				You need Kairos to ship. Set it up at <a
 					href="https://kairos.hackclub.com"
 					target="_blank"
 					rel="noopener"
@@ -145,7 +144,7 @@
 			</p>
 		{:else if kairos !== 'off'}
 			<div class="field">
-				<label for="kairos">Kairos project for this target</label>
+				<label for="kairos">Kairos project</label>
 				<select id="kairos" name="kairosProject" required>
 					<option value="">Pick one</option>
 					{#each kairosProjects as p (p.name)}
@@ -155,14 +154,14 @@
 					{/each}
 				</select>
 				{#if kairos === 'down'}
-					<span class="hint">Kairos didn't answer. Refresh this page in a minute.</span>
+					<span class="hint">Kairos didn't answer. Try refreshing in a minute.</span>
 				{:else if !kairosProjects.length}
-					<span class="muted">No Kairos time this week yet. Is Kairos running?</span>
+					<span class="muted">No Kairos time yet. Make sure Kairos is running.</span>
 				{/if}
 			</div>
 		{/if}
 		<div class="field">
-			<label for="tried">What did you work on?</label>
+			<label for="tried">What did you fix?</label>
 			<textarea id="tried" name="note" rows="2" required>{a.note ?? ''}</textarea>
 		</div>
 		<button class="btn small" disabled={busy}>

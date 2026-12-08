@@ -3,21 +3,19 @@ export function ordinal(n: number) {
 	return `${n}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 }
 
+// Ships past the end of the ladder need its top step, so [6] means any number of 6h+ ships.
 export function fitsLadder(ladder: number[], hours: number[]) {
-	if (hours.length > ladder.length) return false;
 	const steps = [...ladder].sort((a, b) => a - b);
+	while (steps.length < hours.length) steps.push(steps[steps.length - 1] ?? 0);
 	return [...hours].sort((a, b) => a - b).every((h, i) => h >= steps[i]);
 }
 
 export function minHoursNext(ladder: number[], others: number[]) {
-	if (others.length >= ladder.length) return null;
 	const options = [0, ...ladder].sort((a, b) => a - b);
 	return options.find((h) => fitsLadder(ladder, [...others, h])) ?? null;
 }
 
 export function ladderProblem(ladder: number[], others: number[], hours: number) {
-	if (others.length >= ladder.length)
-		return `You can ship up to ${ladder.length} ${ladder.length === 1 ? 'project' : 'projects'} a round.`;
 	if (fitsLadder(ladder, [...others, hours])) return null;
 	const need = minHoursNext(ladder, others);
 	if (need === null)

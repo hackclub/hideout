@@ -4,10 +4,12 @@ import {
 	isLocked,
 	projectFor,
 	saveProject,
+	shipHoursStart,
 	shipProject,
 	shipsIn,
 	type ProjectInput
 } from '#lib/server/game/ships.js';
+import { activeQuests, shipQuests } from '#lib/server/game/quests.js';
 import * as hackatime from '#lib/server/services/hackatime.js';
 import * as kairos from '#lib/server/services/kairos.js';
 import { incomingFixes } from '#lib/server/views.js';
@@ -21,9 +23,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const row = await projectFor(user.id, Number(params.id));
 	if (!row) error(404, 'Project not found');
 	const again = row.ship?.status === 'changes';
-	const round = again
-		? ((await roundById(row.ship!.roundId))?.round ?? null)
-		: (await gameState()).round;
+	const state = again ? await roundById(row.ship!.roundId) : await gameState();
+	const round = state?.round ?? null;
 	const building = again
 		? Boolean(round && ['build', 'break', 'scoring'].includes(round.phase))
 		: round?.phase === 'build';
@@ -32,23 +33,24 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 				(s) => s.status !== 'rejected' && s.projectId !== row.project.id
 			)
 		: [];
+	const from =
+		building && state?.season
+			? await shipHoursStart(
+					user.id,
+					row.ship?.id ?? null,
+					row.project.hackatimeProjects,
+					state.season.startsAt
+				)
+			: undefined;
 	const ht =
 		!isLocked(row.ship) && hackatime.isConnected(user)
-			? await hackatime.projectsOrDown(
-					user,
-					building ? round!.buildStartsAt : undefined,
-					building ? now() : undefined
-				)
+			? await hackatime.projectsOrDown(user, from, building ? now() : undefined)
 			: { projects: [], down: false };
 	const htProjects = ht.projects.sort((a, b) => b.seconds - a.seconds);
 	for (const name of row.project.hackatimeProjects)
 		if (!htProjects.some((p) => p.name === name)) htProjects.push({ name, seconds: 0 });
 	const ks = !isLocked(row.ship)
-		? await kairos.projectsOrDown(
-				user,
-				building ? round!.buildStartsAt : undefined,
-				building ? now() : undefined
-			)
+		? await kairos.projectsOrDown(user, from, building ? now() : undefined)
 		: { state: 'off' as const, projects: [] as kairos.KairosProject[] };
 	const kairosProjects = ks.projects.sort((a, b) => b.seconds - a.seconds);
 	if (ks.state !== 'off')
@@ -64,6 +66,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		kairosProjects,
 		kairos: ks.state,
 		building,
+		hoursFrom: from,
+		quests: await activeQuests(),
+		picks: row.ship ? await shipQuests(row.ship.id) : [],
 		closesAt: building ? (again ? round!.scoringEndsAt : round!.breakStartsAt) : undefined,
 		taken: others.flatMap((s) => s.hackatimeProjects)
 	};
@@ -77,6 +82,10 @@ function projectInput(f: FormData): ProjectInput {
 		demoUrl: str(f, 'demoUrl'),
 		hackatimeProjects: f.getAll('hackatime').map(String),
 		kairosProjects: f.getAll('kairos').map(String),
+		quests: f
+			.getAll('quest')
+			.map(Number)
+			.filter((n) => Number.isInteger(n) && n > 0),
 		isUpdate: f.get('isUpdate') === 'on',
 		updateDescription: str(f, 'updateDescription'),
 		screenshots: ['screenshot1', 'screenshot2'].map((key) => {
@@ -92,13 +101,13 @@ export const actions: Actions = {
 		return attempt(async () => {
 			rateLimit(locals.user!.id, 'save', 30);
 			await saveProject(locals.user!, Number(params.id), projectInput(f));
-		}, 'Saved.');
+		}, 'Saved!');
 	},
 	ship: async ({ request, locals, params }) => {
 		const f = await request.formData();
 		return attempt(async () => {
 			rateLimit(locals.user!.id, 'ship');
 			await shipProject(locals.user!, Number(params.id), projectInput(f));
-		}, 'Shipped! Your project is frozen at this commit. A reviewer will look at it soon.');
+		}, 'Shipped! Your project is frozen at this commit, and a reviewer will look at it soon.');
 	}
 };

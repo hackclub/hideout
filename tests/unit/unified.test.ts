@@ -142,7 +142,15 @@ describe('unified fields', () => {
 		});
 		const dup = unifiedFields(update)['Optional - Override Duplicate Justification'] as string;
 		expect(dup).toContain("What's new: Added sync and dark mode.");
-		expect(dup).toContain("since this round's build start (11/2/2026)");
+		expect(dup).toContain('The hours only count time since 11/2/2026');
+	});
+
+	it('uses the ship hours window start for the Hackatime range', () => {
+		const base = input();
+		const f = unifiedFields(
+			input({ ship: { ...base.ship, hoursFrom: new Date('2026-11-05T12:00:00Z') } })
+		);
+		expect(f[J.projects]).toBe('mossy-notes 11/5/2026-11/8/2026, mossy-api 11/5/2026-11/8/2026');
 	});
 
 	it('explains an 18 year old who might be 19 by review time', () => {
@@ -189,6 +197,7 @@ const fixInput = (over: Partial<UnifiedFixInput> = {}): UnifiedFixInput => ({
 		demoUrl: 'https://mayabuilds.github.io/pocket-forge',
 		screenshotUrl: '/uploads/fix.png',
 		hackatimeProject: 'pocket-forge-fork',
+		hoursFrom: new Date('2026-11-16T00:00:00-05:00'),
 		claimedHours: 4,
 		approvedHours: 4,
 		reviewNote: null,
@@ -293,6 +302,15 @@ describe('unified fields for shipped fixes', () => {
 		expect(text).toContain('Fork with the fixes: https://github.com/mayabuilds/pocket-forge');
 		expect(text).toContain('- https://github.com/noahdev/pocket-forge/pull/3 (merged)');
 		expect(unifiedFixWarnings(fixInput())).toEqual([]);
+	});
+
+	it('starts the hours range where the fix hours were counted from', () => {
+		const base = fixInput();
+		const f = unifiedFixFields({
+			...base,
+			fix: { ...base.fix, hoursFrom: new Date('2026-11-09T00:00:00-05:00') }
+		});
+		expect(f[J.projects]).toBe('pocket-forge-fork 11/9/2026-11/23/2026');
 	});
 
 	it('fills the deflation column when hours were cut', () => {

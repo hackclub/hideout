@@ -98,13 +98,14 @@ export type SeasonConfig = {
 	shipMinHours: number[];
 	globalMultiplier: number;
 	globalMinStars: number;
+	globalPointsCap: number;
 };
 
 export const DEFAULT_SEASON_CONFIG: SeasonConfig = {
-	baseAcornsPerHour: 10,
-	poolAcornsPerHour: 10,
+	baseAcornsPerHour: 15,
+	poolAcornsPerHour: 5,
 	acornCents: 25,
-	capMultiplier: 3,
+	capMultiplier: 2,
 	targetsPerRaccoon: 3,
 	responseHours: 24,
 	scoringHours: 24,
@@ -114,9 +115,10 @@ export const DEFAULT_SEASON_CONFIG: SeasonConfig = {
 	maxPairPrsPerRound: 3,
 	unbreakableMultiplier: 1.5,
 	checkRates: [0.1, 0.3, 1],
-	shipMinHours: [5, 8, 15],
+	shipMinHours: [6],
 	globalMultiplier: 0.8,
-	globalMinStars: 300
+	globalMinStars: 300,
+	globalPointsCap: 100
 };
 
 export const seasons = pgTable('seasons', {
@@ -151,7 +153,8 @@ export const rounds = pgTable(
 			.default(0),
 		rolloverOut: numeric('rollover_out', { precision: 14, scale: 2, mode: 'number' }),
 		pool: numeric('pool', { precision: 14, scale: 2, mode: 'number' }),
-		pointValue: numeric('point_value', { precision: 14, scale: 4, mode: 'number' })
+		pointValue: numeric('point_value', { precision: 14, scale: 4, mode: 'number' }),
+		config: jsonb('config').$type<Partial<SeasonConfig>>().notNull().default({})
 	},
 	(t) => [uniqueIndex('rounds_season_number').on(t.seasonId, t.number)]
 );
@@ -206,6 +209,7 @@ export const ships = pgTable(
 		hackatimeProjects: jsonb('hackatime_projects').$type<string[]>().notNull(),
 		kairosProjects: jsonb('kairos_projects').$type<string[]>().notNull().default([]),
 		claimedHours: numeric('claimed_hours', { precision: 8, scale: 2, mode: 'number' }).notNull(),
+		hoursFrom: ts('hours_from'),
 		status: shipStatus('status').notNull().default('pending'),
 		tier: integer('tier'),
 		approvedHours: numeric('approved_hours', { precision: 8, scale: 2, mode: 'number' }),
@@ -406,10 +410,47 @@ export const items = pgTable('items', {
 	logos: text('logos').array().notNull().default([]),
 	stock: integer('stock'),
 	maxPerUser: integer('max_per_user'),
+	questId: integer('quest_id').references(() => quests.id),
 	active: boolean('active').notNull().default(true),
 	sort: integer('sort').notNull().default(0),
 	createdAt: created()
 });
+
+export const quests = pgTable('quests', {
+	id: serial('id').primaryKey(),
+	slug: text('slug').notNull().unique(),
+	title: text('title').notNull(),
+	description: text('description').notNull().default(''),
+	active: boolean('active').notNull().default(true),
+	sort: integer('sort').notNull().default(0),
+	createdAt: created()
+});
+
+export const questStatus = pgEnum('quest_status', ['pending', 'approved', 'rejected']);
+
+export const questEntries = pgTable(
+	'quest_entries',
+	{
+		id: serial('id').primaryKey(),
+		questId: integer('quest_id')
+			.notNull()
+			.references(() => quests.id),
+		shipId: integer('ship_id')
+			.notNull()
+			.references(() => ships.id, { onDelete: 'cascade' }),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id),
+		status: questStatus('status').notNull().default('pending'),
+		reviewerId: integer('reviewer_id').references(() => users.id),
+		reviewedAt: ts('reviewed_at'),
+		createdAt: created()
+	},
+	(t) => [
+		uniqueIndex('quest_entries_ship_quest').on(t.shipId, t.questId),
+		index('quest_entries_user').on(t.userId)
+	]
+);
 
 export const orderStatus = pgEnum('order_status', [
 	'pending',

@@ -4,6 +4,7 @@ import { db, schema } from '../db/index.js';
 import { config } from '../config.js';
 import { now } from '../clock.js';
 import { sendToUnified } from '../services/unified.js';
+import { fixWindowStart } from '../../game/phase.js';
 import {
 	unifiedFields,
 	unifiedFixFields,
@@ -123,6 +124,7 @@ async function fixInput(assignmentId: number): Promise<UnifiedFixInput | null> {
 			demoUrl: a.forkDemoUrl!,
 			screenshotUrl: a.forkScreenshotUrl,
 			hackatimeProject: a.hackatimeProject ?? '',
+			hoursFrom: fixWindowStart(row.round, !!global, a.createdAt),
 			claimedHours: a.claimedHours ?? 0,
 			approvedHours: a.approvedHours ?? 0,
 			reviewNote: a.hoursNote,

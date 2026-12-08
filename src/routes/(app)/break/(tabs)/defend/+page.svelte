@@ -13,14 +13,14 @@
 <svelte:head><title>Defend · Break · Hideout</title></svelte:head>
 
 <p class="muted intro">
-	Fixes raccoons sent to your projects. Accept or dispute each one within 24 hours, or it will count
-	as accepted.
+	Fixes raccoons sent to your projects. Accept or dispute each one within 24 hours, or it counts as
+	accepted.
 </p>
 
 {#if data.fixes.length === 0}
 	<section class="card">
 		<h2>No fixes yet</h2>
-		<p class="muted">When a raccoon sends a fix to one of your projects, it will show up here.</p>
+		<p class="muted">When a raccoon sends a fix to your project, it'll show up here.</p>
 	</section>
 {:else}
 	{#if waiting.length}
@@ -31,7 +31,7 @@
 					<li>
 						<a href="/break/fix/{f.bug.id}">
 							<b>{f.bug.prTitle}</b><span class="meta">
-								from {f.raccoon.name} on {f.project.name} · answer within <Countdown
+								from {f.raccoon.name} on {f.project.name} · reply within <Countdown
 									to={f.bug.respondBy}
 									{offset}
 								/>

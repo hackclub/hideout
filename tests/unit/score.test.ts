@@ -14,7 +14,8 @@ const cfg: ScoreConfig = {
 	tierStake: [0, 20, 40],
 	capMultiplier: 3,
 	unbreakableMultiplier: 1.5,
-	globalMultiplier: 0.8
+	globalMultiplier: 0.8,
+	globalPointsCap: 0
 };
 
 const ship = (over: Partial<ScoreShip> = {}): ScoreShip => ({
@@ -71,6 +72,22 @@ describe('scoreRound', () => {
 		expect(p.get(21)?.raccoon ?? 0).toBe(0);
 		expect(p.get(22)?.raccoon ?? 0).toBe(0);
 		expect(p.get(10)!.builder).toBe(20);
+	});
+
+	it('caps global points per raccoon, and leaves peer points alone', () => {
+		const g = { shipId: null, global: true, status: 'accepted', mergedBy: null };
+		const bugs = [
+			bug({ ...g, severity: 'critical' }),
+			bug({ ...g, severity: 'critical' }),
+			bug({ ...g, severity: 'major' }),
+			bug({ severity: 'major' }),
+			bug({ ...g, raccoonId: 21, severity: 'minor' })
+		];
+		const capped = scoreRound({ ...cfg, globalPointsCap: 60 }, [ship()], bugs);
+		expect(capped.get(20)!.raccoon).toBe(60 + 15);
+		expect(capped.get(21)!.raccoon).toBe(4);
+		const open = scoreRound(cfg, [ship()], bugs);
+		expect(open.get(20)!.raccoon).toBe(32 + 32 + 12 + 15);
 	});
 
 	it('matches the PDF example: tier 2 with one merged minor is 19', () => {

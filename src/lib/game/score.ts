@@ -8,6 +8,7 @@ export type ScoreConfig = {
 	capMultiplier: number;
 	unbreakableMultiplier: number;
 	globalMultiplier: number;
+	globalPointsCap: number;
 };
 
 export type ScoreShip = {
@@ -47,12 +48,22 @@ export function scoreRound(cfg: ScoreConfig, ships: ScoreShip[], bugs: ScoreBug[
 		points.set(userId, p);
 	};
 
+	const fromGlobals = new Map<number, number>();
 	for (const bug of bugs) {
 		if (bug.global) {
-			if (counts(bug)) add(bug.raccoonId, 'raccoon', globalPoints(cfg)[IDX[bug.severity]]);
+			if (counts(bug))
+				fromGlobals.set(
+					bug.raccoonId,
+					(fromGlobals.get(bug.raccoonId) ?? 0) + globalPoints(cfg)[IDX[bug.severity]]
+				);
 		} else if (bug.status === 'merged' && bug.checkResult !== 'rejected') {
 			add(bug.raccoonId, 'raccoon', cfg.fixPoints[IDX[bug.severity]]);
 		}
+	}
+
+	for (const [userId, n] of fromGlobals) {
+		const capped = cfg.globalPointsCap > 0 ? Math.min(n, cfg.globalPointsCap) : n;
+		add(userId, 'raccoon', Math.round(capped * 100) / 100);
 	}
 
 	for (const ship of ships) {

@@ -26,7 +26,7 @@ export const actions: Actions = {
 	accept: async ({ params, locals }) =>
 		attempt(
 			() => respond(locals.user!, Number(params.id), { action: 'accept' }),
-			'Accepted. Merge the PR on GitHub to get half the cost back.'
+			'Accepted! Merge the PR on GitHub to cut the point loss in half.'
 		),
 	dispute: async ({ params, locals, request }) => {
 		const f = await request.formData();
@@ -37,7 +37,7 @@ export const actions: Actions = {
 					kind: str(f, 'kind'),
 					reason: str(f, 'reason')
 				}),
-			'Disputed. A reviewer will decide.'
+			'Disputed. A reviewer will take a look.'
 		);
 	}
 };

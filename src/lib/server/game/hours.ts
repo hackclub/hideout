@@ -7,6 +7,7 @@ import * as github from '../services/github.js';
 import * as hackatime from '../services/hackatime.js';
 import * as kairos from '../services/kairos.js';
 import * as storage from '../services/storage.js';
+import { fixWindowStart } from '../../game/phase.js';
 import { roundById } from './season.js';
 import {
 	GameError,
@@ -37,14 +38,23 @@ export async function shipFixes(user: SessionUser, assignmentId: number, input: 
 		.leftJoin(schema.ships, eq(schema.ships.id, schema.assignments.shipId))
 		.leftJoin(schema.globalTargets, eq(schema.globalTargets.id, schema.assignments.globalId))
 		.where(eq(schema.assignments.id, assignmentId));
-	if (!row || row.a.raccoonId !== user.id) throw new GameError('That is not one of your targets.');
+	if (!row || row.a.raccoonId !== user.id) throw new GameError("That isn't one of your targets.");
 	const { a, repoUrl } = row;
+	const global = a.globalId !== null;
 	const round = (await roundById(a.roundId))?.round;
-	if (!round || round.status !== 'open' || !['break', 'scoring'].includes(round.phase))
-		throw new GameError('You can ship your fixes during break week and the wrap-up after it.');
+	if (
+		!round ||
+		round.status !== 'open' ||
+		!(global ? ['build', 'break', 'scoring'] : ['break', 'scoring']).includes(round.phase)
+	)
+		throw new GameError(
+			global
+				? 'You can ship global fixes during the build round, break week, or wrap-up.'
+				: 'You can ship fixes during break week or wrap-up.'
+		);
 	if (a.hoursStatus === 'approved')
-		throw new GameError('Your fixes for this one are already approved.');
-	if (!user.githubLogin) throw new GameError('Link your GitHub account first (settings).');
+		throw new GameError('Your fixes for this target are already approved.');
+	if (!user.githubLogin) throw new GameError('Link your GitHub account in settings first.');
 	if (!user.birthday)
 		throw new GameError('Add your birthday on Hack Club Auth, then refresh it in settings.');
 	const login = user.githubLogin.toLowerCase();
@@ -54,13 +64,13 @@ export async function shipFixes(user: SessionUser, assignmentId: number, input: 
 		.from(schema.bugs)
 		.where(and(eq(schema.bugs.assignmentId, a.id), ne(schema.bugs.status, 'withdrawn')));
 	if (!sent.length)
-		throw new GameError('Send at least one fix PR to this project first. No PR, no hours.');
+		throw new GameError('Send at least one fix PR to this target before shipping your hours.');
 
 	const fork = github.parseRepo(input.forkUrl);
 	if (!fork)
-		throw new GameError('The fork should be a GitHub link like https://github.com/you/project.');
+		throw new GameError('Fork must be a GitHub link like https://github.com/you/project.');
 	if (fork.owner.toLowerCase() !== login)
-		throw new GameError(`The fork has to be on your linked GitHub account, @${user.githubLogin}.`);
+		throw new GameError(`The fork needs to be on your linked GitHub account (@${user.githubLogin}).`);
 	if (!input.demoUrl.trim()) throw new GameError('Add a demo link to your fixed version.');
 	if (!isDemoUrl(input.demoUrl)) throw new GameError('The demo link should start with https://');
 	if (!input.project) throw new GameError('Pick the Hackatime project you used for this target.');
@@ -73,7 +83,7 @@ export async function shipFixes(user: SessionUser, assignmentId: number, input: 
 		throw new GameError('Write a sentence about what you worked on.');
 	const upload = input.screenshot instanceof File ? await screenshotBytes(input.screenshot) : null;
 	const kept = typeof input.screenshot === 'string' ? input.screenshot : a.forkScreenshotUrl;
-	if (!upload && !kept) throw new GameError('Add a screenshot of the fixed version.');
+	if (!upload && !kept) throw new GameError('Add a screenshot of your fixed version.');
 
 	const ownShips = await db
 		.select({ hackatimeProjects: schema.ships.hackatimeProjects })
@@ -81,7 +91,7 @@ export async function shipFixes(user: SessionUser, assignmentId: number, input: 
 		.where(and(eq(schema.ships.userId, user.id), eq(schema.ships.roundId, a.roundId)));
 	if (ownShips.some((s) => s.hackatimeProjects.includes(input.project)))
 		throw new GameError(
-			"That Hackatime project is already counted for your own hideout. Use a separate one for each target's fork."
+			'That Hackatime project is already used on your own ship. Use a separate folder for each target.'
 		);
 	const taken = await db
 		.select({ id: schema.assignments.id })
@@ -98,16 +108,16 @@ export async function shipFixes(user: SessionUser, assignmentId: number, input: 
 
 	const upstream = github.parseRepo(repoUrl);
 	const info = upstream ? await callService('GitHub', () => github.forkOf(fork, upstream)) : null;
-	if (!info) throw new GameError("We couldn't find that fork on GitHub. Is it public?");
+	if (!info) throw new GameError("Couldn't find that fork on GitHub. Make sure it's public.");
 	if (info.owner !== login)
-		throw new GameError(`The fork has to be on your linked GitHub account, @${user.githubLogin}.`);
+		throw new GameError(`The fork needs to be on your linked GitHub account (@${user.githubLogin}).`);
 	if (!info.isFork)
 		throw new GameError(
 			`That repo isn't a fork of ${repoUrl.replace('https://github.com/', '')}. Fork it on GitHub and push your fixes there.`
 		);
 
 	const claimed = await callService('Hackatime', () =>
-		hackatime.hoursFor(user, [input.project], round.breakStartsAt, round.breakEndsAt)
+		hackatime.hoursFor(user, [input.project], fixWindowStart(round, global, a.createdAt), round.breakEndsAt)
 	);
 	const screenshotUrl = upload ? await storage.saveImage(upload) : kept;
 	const updated = await db
@@ -124,7 +134,7 @@ export async function shipFixes(user: SessionUser, assignmentId: number, input: 
 		})
 		.where(and(eq(schema.assignments.id, a.id), ne(schema.assignments.hoursStatus, 'approved')))
 		.returning({ id: schema.assignments.id });
-	if (!updated.length) throw new GameError('Your fixes for this one are already approved.');
+	if (!updated.length) throw new GameError('Your fixes for this target are already approved.');
 	await logAudit(
 		user.id,
 		'hours.logged',
@@ -215,7 +225,7 @@ export async function reviewBreakHours(
 			a.raccoonId,
 			{
 				kind: input.approve ? 'hours.approved' : 'hours.rejected',
-				title: input.approve ? `${hours}h of break time approved` : 'Break hours not approved',
+				title: input.approve ? `${hours}h of break time approved!` : 'Break hours not approved',
 				body: input.note.trim(),
 				link: `/break/targets/${a.id}`
 			},
@@ -235,5 +245,6 @@ export async function refreshClaimed(assignmentId: number) {
 	const r = await roundById(row.a.roundId);
 	if (!r) return null;
 	const end = now() < r.round.breakEndsAt ? now() : r.round.breakEndsAt;
-	return hackatime.hoursFor(row.user, [row.a.hackatimeProject], r.round.breakStartsAt, end);
+	const from = fixWindowStart(r.round, row.a.globalId !== null, row.a.createdAt);
+	return hackatime.hoursFor(row.user, [row.a.hackatimeProject], from, end);
 }

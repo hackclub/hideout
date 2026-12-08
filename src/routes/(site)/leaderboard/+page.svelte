@@ -11,17 +11,17 @@
 	<header class="page-head">
 		<h1>Leaderboard</h1>
 		{#if data.season}<p>
-				{data.season.name} so far{data.live ? ', including the round in progress' : ''}.
+				{data.season.name} so far{data.live ? ' (including this round)' : ''}.
 			</p>{/if}
 	</header>
 
 	{#if !data.season}
-		<p class="card muted">No season yet.</p>
+		<p class="card muted">No season running yet.</p>
 	{:else}
 		<div class="boards">
 			<section class="card">
 				<h2>Builders</h2>
-				<p class="muted">Points for cool projects.</p>
+				<p class="muted">Points from shipped projects.</p>
 				{#if data.builders.length}
 					<table class="table">
 						<thead><tr><th>#</th><th>Name</th><th class="num">Points</th></tr></thead>
@@ -36,12 +36,12 @@
 						</tbody>
 					</table>
 				{:else}
-					<p class="muted">No points yet. Rounds count after break week.</p>
+					<p class="muted">No points yet. Scores show up once break week starts.</p>
 				{/if}
 			</section>
 			<section class="card">
 				<h2>Raccoons</h2>
-				<p class="muted">Points for merged fixes.</p>
+				<p class="muted">Points from merged fixes.</p>
 				{#if data.raccoons.length}
 					<table class="table">
 						<thead>
@@ -60,7 +60,7 @@
 						</tbody>
 					</table>
 				{:else}
-					<p class="muted">No fixes merged yet.</p>
+					<p class="muted">No merged fixes yet.</p>
 				{/if}
 			</section>
 		</div>

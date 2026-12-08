@@ -18,6 +18,7 @@
 			'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="m16 10-2 2 2 2"/>',
 		arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 		check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+		lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
 		bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'
 	};
 	export type IconName = keyof typeof paths;
