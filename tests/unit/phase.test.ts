@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { phaseOf, pickCurrent, roundDates, roundProgress } from '../../src/lib/game/phase.js';
+import { fixWindowStart, phaseOf, pickCurrent, roundProgress } from '../../src/lib/game/phase.js';
 
 const start = new Date('2026-12-01T00:00:00Z');
+const roundDates = (seasonStart: Date, number: number) => {
+	const day = 864e5;
+	const buildStartsAt = new Date(seasonStart.getTime() + (number - 1) * 14 * day);
+	return {
+		buildStartsAt,
+		breakStartsAt: new Date(buildStartsAt.getTime() + 7 * day),
+		breakEndsAt: new Date(buildStartsAt.getTime() + 14 * day)
+	};
+};
 const rounds = [1, 2, 3, 4].map((n) => ({
 	id: n,
 	...roundDates(start, n),
@@ -21,8 +30,12 @@ describe('phases', () => {
 		);
 	});
 
-	it('season is 8 weeks', () => {
-		expect(rounds[3].breakEndsAt.toISOString()).toBe('2027-01-26T00:00:00.000Z');
+	it('starts global fix windows at build start only when picked during build', () => {
+		const r = rounds[0];
+		const duringBuild = new Date(r.buildStartsAt.getTime() + 36e5);
+		expect(fixWindowStart(r, true, duringBuild)).toBe(r.buildStartsAt);
+		expect(fixWindowStart(r, true, r.breakStartsAt)).toBe(r.breakStartsAt);
+		expect(fixWindowStart(r, false, duringBuild)).toBe(r.breakStartsAt);
 	});
 
 	it('picks the right current round', () => {

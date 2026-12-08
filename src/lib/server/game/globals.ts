@@ -100,17 +100,17 @@ function byRepo(url: string) {
 
 export async function pickGlobal(user: SessionUser, repoUrl: string) {
 	const { round, config } = await gameState();
-	if (!round || round.phase !== 'break')
-		throw new GameError('You can pick global targets during break week.');
-	if (!user.githubLogin) throw new GameError('Link your GitHub account first (settings).');
+	if (!round || !['build', 'break'].includes(round.phase))
+		throw new GameError('Global targets are open during the build round and break week.');
+	if (!user.githubLogin) throw new GameError('Link your GitHub account in settings first.');
 	const repo = github.parseRepo(repoUrl);
 	if (!repo) throw new GameError('Paste a repo link like https://github.com/hackclub/hideout');
 	const info = await callService('GitHub', () => github.repoInfo(repo));
-	if (!info) throw new GameError("We couldn't find that repo on GitHub. Is it public?");
+	if (!info) throw new GameError("Couldn't find that repo on GitHub. Make sure it's public.");
 	const url = `https://github.com/${info.full}`;
 
 	let [g] = await byRepo(url);
-	if (g && !g.active) throw new GameError("That repo isn't open for break week.");
+	if (g && !g.active) throw new GameError("That repo isn't open as a global target.");
 	if (info.owner === user.githubLogin.toLowerCase())
 		throw new GameError("You can't pick your own repo.");
 	if (!g) {

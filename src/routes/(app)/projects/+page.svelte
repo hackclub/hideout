@@ -7,7 +7,6 @@
 	let { data, form }: PageProps = $props();
 
 	const phase = $derived(data.round?.phase ?? 'upcoming');
-	const ladder = $derived([...data.ladder].sort((a, b) => a - b));
 </script>
 
 <svelte:head><title>Projects · Hideout</title></svelte:head>
@@ -15,8 +14,8 @@
 <header class="page-head">
 	<h1>Projects</h1>
 	<p>
-		Make a project any time, then ship it in build week. Write a README that says what it does and
-		how to run it. In break week raccoons try to break it.
+		Start a project any time, then ship it once you have at least 6 hours on Hackatime. Add a README
+		explaining what it does and how to run it for break week.
 	</p>
 </header>
 
@@ -41,14 +40,14 @@
 
 	{#if phase === 'build'}
 		<p class="muted">
-			You shipped {data.shipped} of {ladder.length} this round.
+			You've shipped {data.shipped} {data.shipped === 1 ? 'project' : 'projects'} this round.
 		</p>
 	{/if}
 
 	{#if data.projects.length}
 		<ul class="grid projects" aria-label="Your projects">
 			{#each data.projects as p (p.id)}
-				{@const stamp = p.ship ? shipStamp[p.ship.status] : { text: 'Not shipped', tone: 'plain' }}
+				{@const stamp = p.ship ? shipStamp[p.ship.status] : { text: 'Draft', tone: 'plain' }}
 				<li>
 					<a class="card project" href="/projects/{p.id}">
 						<span class="cover">

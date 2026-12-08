@@ -2,16 +2,22 @@ import { error, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { placeOrder } from '#lib/server/game/shop.js';
+import { questFor, unlockedQuestIds } from '#lib/server/game/quests.js';
+import { gameState } from '#lib/server/game/season.js';
 import { attempt, num, str } from '#lib/server/actions.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, locals }) => {
 	const [item] = await db
 		.select()
 		.from(schema.items)
 		.where(eq(schema.items.id, Number(params.id)));
 	if (!item || !item.active) error(404, 'Not found');
-	return { item };
+	const quest = await questFor(item.questId);
+	const unlocked =
+		item.questId === null || (await unlockedQuestIds(locals.user!.id)).has(item.questId);
+	const { config } = await gameState();
+	return { item, quest, unlocked, acornsPerHour: config.baseAcornsPerHour };
 };
 
 export const actions: Actions = {

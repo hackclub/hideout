@@ -45,10 +45,14 @@ describe('ship hours ladder', () => {
 		);
 	});
 
-	it('caps ships at the ladder length', () => {
-		expect(minHoursNext(ladder, [20, 20, 20])).toBeNull();
-		expect(ladderProblem(ladder, [20, 20, 20], 50)).toBe('You can ship up to 3 projects a round.');
-		expect(ladderProblem([5], [6], 50)).toBe('You can ship up to 1 project a round.');
+	it('keeps going at the top step past the end of the ladder', () => {
+		expect(minHoursNext(ladder, [20, 20, 20])).toBe(5);
+		expect(minHoursNext(ladder, [5, 8, 15])).toBe(15);
+		expect(ladderProblem(ladder, [20, 20, 20], 50)).toBeNull();
+		expect(ladderProblem([6], [6, 7, 9, 6], 6)).toBeNull();
+		expect(ladderProblem([6], [6, 7], 5)).toBe(
+			'Your 3rd project this round needs at least 6 hours. This one has 5h.'
+		);
 	});
 
 	it('sorts the ladder itself', () => {

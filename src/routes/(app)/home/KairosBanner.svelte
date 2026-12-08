@@ -24,8 +24,7 @@
 	<span class="words">
 		<b>Track your time with Kairos</b>
 		<span>
-			Kairos is our new tracking tool. It's more accurate and will help us credit you the right
-			time. It works great with AI too!
+			Kairos is our new time tracker. It's required to ship, and it works well with AI coding too.
 		</span>
 	</span>
 	<span class="go">Get Kairos</span>

@@ -8,19 +8,19 @@
 
 	const steps = [
 		{
-			title: 'Build week',
-			when: 'Days 1 to 7',
-			text: 'Build any coding project and ship it properly. Every approved hour gets you 10 acorns, our shop currency you can trade for prizes.'
+			title: 'Build',
+			when: 'Dec 8 to the end of Mon Jan 11 (ET)',
+			text: 'Build any coding project (at least 6 hours) and ship it. Every approved hour gets you 15 acorns right away for the shop, plus 5 acorns go into the bonus pool.'
 		},
 		{
 			title: 'Break week',
-			when: 'Days 8 to 14',
-			text: 'You get 3 other projects to break. For every bug you find, send a pull request that fixes it. Every approved hour you spend breaking and fixing gets you 10 acorns too.'
+			when: 'Jan 12 to the end of Jan 19 (ET)',
+			text: 'Everyone who shipped gets 3 other projects to break. Find bugs and send pull requests that fix them. Every approved hour gets you 15 acorns too, and global targets are open during build as well.'
 		},
 		{
 			title: 'Bonus',
 			when: 'When the round ends',
-			text: 'At the end of each round, we split a bonus pool by points. You get points for finding and fixing bugs in other projects and for keeping your own project unbreakable, and you lose points when someone finds bugs in yours.'
+			text: 'We split the bonus pool by points. You earn points by fixing bugs in other projects and keeping your own project unbreakable, and lose points when someone finds bugs in yours.'
 		}
 	];
 </script>
@@ -29,20 +29,18 @@
 	<title>Hideout · {site.tagline}</title>
 	<meta
 		name="description"
-		content="Build your best project for a week, then spend a week breaking other people's projects."
+		content="Build a project, then spend a week trying to break other people's."
 	/>
 </svelte:head>
 
 <section class="wrap hero">
 	{#if data.invitedBy}
 		<p class="invited">
-			{data.invitedBy} invited you. Ship your first project for {FRIEND_ACORNS} bonus acorns.
+			{data.invitedBy} invited you! Ship your first project and get {FRIEND_ACORNS} bonus acorns.
 		</p>
 	{/if}
 	<h1><span>Build your hideout.</span> <span>Keep Heidi out.</span></h1>
-	<p class="lead">
-		Build your best project for a week, then spend a week breaking other people's projects.
-	</p>
+	<p class="lead">Build something cool, then spend a week breaking other people's projects and fixing what you find.</p>
 	<a class="btn big" href={data.user ? '/home' : '/login'}>
 		{data.user ? 'Open Hideout' : 'Join Hideout'}
 	</a>
@@ -52,18 +50,23 @@
 	<section class="sec card">
 		<h2>What's Hideout?</h2>
 		<div class="about">
-			<p>It's a Hack Club program where you ship technical projects and get free prizes.</p>
 			<p>
-				It has 2 parts: you build an awesome project for a week, then the next week you try to break
-				other people's projects by finding bugs and fixing them, while they try to break yours.
-				That's how open source works in real life :)
+				Hideout is a Hack Club program where you ship software projects and earn acorns for prizes
+				in the shop.
 			</p>
-			<p>Hideout runs for 4 rounds, and each round is 2 weeks.</p>
+			<p>
+				First you build and ship as many projects as you want. Then in break week, other people try
+				to break your project and send fixes, while you do the same to theirs.
+			</p>
+			<p>
+				The rest of Season 1 is one build round from Dec 8 until the end of Mon Jan 11 (ET), then a
+				final break week from Jan 12 to the end of Jan 19 (ET).
+			</p>
 		</div>
 	</section>
 
 	<section class="sec card">
-		<h2>How a round works</h2>
+		<h2>How it works</h2>
 		<ol class="steps">
 			{#each steps as s, i (s.title)}
 				<li>

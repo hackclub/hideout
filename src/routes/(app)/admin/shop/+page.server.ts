@@ -1,5 +1,5 @@
 import { requireAdmin } from '#lib/server/guards.js';
-import { saveItem, shopItems } from '#lib/server/game/admin.js';
+import { saveItem, saveQuest, shopItems, shopQuests } from '#lib/server/game/admin.js';
 import { attempt, num, str } from '#lib/server/actions.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -7,7 +7,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	requireAdmin(locals);
 	const items = await shopItems();
 	const editId = Number(url.searchParams.get('edit'));
-	return { items, editing: items.find((i) => i.id === editId) ?? null };
+	const quests = await shopQuests();
+	const questId = Number(url.searchParams.get('quest'));
+	return {
+		items,
+		editing: items.find((i) => i.id === editId) ?? null,
+		quests,
+		editingQuest: quests.find((q) => q.id === questId) ?? null
+	};
 };
 
 function optional(f: FormData, key: string) {
@@ -32,10 +39,27 @@ export const actions: Actions = {
 					maxPerUser: optional(f, 'maxPerUser'),
 					imageUrl: str(f, 'imageUrl'),
 					logos: str(f, 'logos').split(','),
+					questId: optional(f, 'questId'),
 					active: f.get('active') === 'on',
 					sort: Number(str(f, 'sort').trim() || 0)
 				}),
 			id ? 'Item saved.' : 'Item added to the shop.'
+		);
+	},
+	quest: async ({ request, locals }) => {
+		const me = requireAdmin(locals);
+		const f = await request.formData();
+		const id = num(f, 'id') || null;
+		return attempt(
+			() =>
+				saveQuest(me, id, {
+					title: str(f, 'title'),
+					slug: str(f, 'slug'),
+					description: str(f, 'description'),
+					active: f.get('active') === 'on',
+					sort: Number(str(f, 'sort').trim() || 0)
+				}),
+			id ? 'Quest saved.' : 'Quest added.'
 		);
 	}
 };

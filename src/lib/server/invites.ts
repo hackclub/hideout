@@ -54,8 +54,8 @@ export async function inviteCounts(userId: number) {
 export async function notifyJoined(inviterId: number, friendId: number) {
 	await notify(inviterId, {
 		kind: 'invite.joined',
-		title: 'Someone joined Hideout with your invite link',
-		body: `You get ${INVITER_ACORNS} acorns when they ship their first project.`,
+		title: 'A friend joined with your invite link!',
+		body: `You'll get ${INVITER_ACORNS} acorns once they ship their first project.`,
 		link: '/settings',
 		dedupeKey: `invite.joined.${friendId}`
 	});
@@ -113,8 +113,8 @@ export async function payReferral(tx: Tx, ship: { id: number; userId: number }, 
 		friend.invitedBy,
 		{
 			kind: 'invite.shipped',
-			title: 'A friend you invited shipped',
-			body: `+${INVITER_ACORNS} acorns.`,
+			title: 'Your friend shipped their first project!',
+			body: `+${INVITER_ACORNS} acorns added to your stash.`,
 			link: '/shop',
 			dedupeKey: `invite.shipped.${ship.userId}`
 		},

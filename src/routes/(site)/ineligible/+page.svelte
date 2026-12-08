@@ -9,12 +9,11 @@
 	<section class="card">
 		{#if banned}
 			<h1>Your account is banned</h1>
-			<p>An admin banned your account. If you think that's a mistake, ask in #hideout on Slack.</p>
+			<p>Your account was banned. If you think that's a mistake, ask in #hideout on Slack.</p>
 		{:else}
-			<h1>You can't join just yet</h1>
+			<h1>You can't join yet</h1>
 			<p>
-				Hideout is for teens 13 to 18 who've verified with Hack Club Auth. If you haven't verified
-				yet, do that at
+				Hideout is for teens 13 to 18 who've verified with Hack Club Auth. Verify at
 				<a href="https://auth.hackclub.com">auth.hackclub.com</a> and check again.
 			</p>
 		{/if}

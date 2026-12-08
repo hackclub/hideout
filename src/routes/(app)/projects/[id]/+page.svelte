@@ -2,7 +2,7 @@
 	import Flash from '#lib/ui/Flash.svelte';
 	import Stamp from '#lib/ui/Stamp.svelte';
 	import ShipForm, { type Draft } from './ShipForm.svelte';
-	import { bugStamp, shipStamp } from '#lib/game/labels.js';
+	import { bugStamp, questStamp, shipStamp } from '#lib/game/labels.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -16,7 +16,8 @@
 		fields: { name: '', repoUrl: '', description: '', demoUrl: '', updateDescription: '' },
 		isUpdate: false,
 		picked: [],
-		kairosPicked: []
+		kairosPicked: [],
+		quests: []
 	});
 
 	let seeded = 0;
@@ -34,7 +35,8 @@
 			},
 			isUpdate: Boolean(project.updateDescription),
 			picked: [...project.hackatimeProjects],
-			kairosPicked: [...project.kairosProjects]
+			kairosPicked: [...project.kairosProjects],
+			quests: data.picks.map((p) => p.questId)
 		};
 	});
 
@@ -100,6 +102,19 @@
 						<dd>{ship.tier}</dd>
 					</div>{/if}
 			</dl>
+			{#if data.picks.length}
+				<div class="note">
+					<b>{data.picks.length === 1 ? 'Quest' : 'Quests'}</b>
+					<ul class="list">
+						{#each data.picks as q (q.id)}
+							<li>
+								<span>{q.title}</span>
+								<Stamp {...questStamp[q.status]} />
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
 			{#if project.updateDescription && !editable}
 				<div class="note">
 					<b>What's new</b>
@@ -126,7 +141,7 @@
 								</span>
 							</a>
 							{#if f.bug.status === 'waiting'}
-								<span class="chip warn">Needs your answer</span>
+								<span class="chip warn">Needs a reply</span>
 							{:else}
 								<Stamp {...bugStamp[f.bug.status]} />
 							{/if}
@@ -148,6 +163,8 @@
 			kairosExempt={project.kairosExempt}
 			taken={data.taken}
 			building={data.building}
+			hoursFrom={data.hoursFrom}
+			quests={data.quests}
 			screenshots={project.screenshots}
 			closesAt={data.closesAt}
 			{offset}

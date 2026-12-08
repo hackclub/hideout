@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Acorn from '#lib/ui/Acorn.svelte';
 	import GrantCard from '#lib/ui/GrantCard.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import { acorns } from '#lib/game/labels.js';
 	import type { PageProps } from './$types';
 
@@ -12,9 +13,7 @@
 <header class="page-head">
 	<h1>Shop</h1>
 	<p>
-		Swap your acorns for grants and gear. One acorn is worth $0.25. <a href="/shop/orders">
-			See your orders
-		</a>
+		Trade your acorns for grants and gear (1 acorn = $0.25). <a href="/shop/orders">Your orders</a>
 	</p>
 </header>
 
@@ -36,14 +35,31 @@
 				<div class="body">
 					<h2>{item.name}</h2>
 					<p class="blurb">{item.blurb}</p>
+					{#if item.quest}
+						<p class="lock" class:open={item.unlocked}>
+							<Icon name={item.unlocked ? 'check' : 'lock'} size={16} />
+							<span>
+								{#if item.unlocked}
+									Unlocked
+								{:else}
+									Complete the <b>{item.quest.title}</b> quest to unlock this.
+									{#if item.quest.description}
+										<span class="muted">{item.quest.description}</span>
+									{/if}
+								{/if}
+							</span>
+						</p>
+					{/if}
 					<p class="foot">
 						<span class="price"><Acorn size={18} /> {acorns(item.price)}</span>
-						{#if item.stock === 0}
+						{#if !item.unlocked}
+							<span class="chip warn">Locked</span>
+						{:else if item.stock === 0}
 							<span class="chip bad">Out of stock</span>
 						{:else if short <= 0}
 							<span class="chip ok">You can get this</span>
 						{:else}
-							<span class="need">{acorns(short)} more to go</span>
+							<span class="need">{acorns(short)} more acorns</span>
 						{/if}
 					</p>
 				</div>
@@ -104,6 +120,15 @@
 	.blurb {
 		margin: var(--s-1) 0 var(--s-4);
 		font-size: var(--fs-1);
+		color: var(--muted);
+	}
+	.lock {
+		display: flex;
+		gap: var(--s-2);
+		margin: 0 0 var(--s-4);
+		font-size: var(--fs-1);
+	}
+	.lock.open {
 		color: var(--muted);
 	}
 	.foot {

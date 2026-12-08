@@ -8,6 +8,7 @@ import {
 	type ReviewInput
 } from '#lib/server/game/ships.js';
 import { attempt, num, str } from '#lib/server/actions.js';
+import { shipQuests } from '#lib/server/game/quests.js';
 import * as kairos from '#lib/server/services/kairos.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -26,10 +27,11 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		maker,
 		shipRound: round,
 		qi: await shipJustification(id),
+		quests: await shipQuests(id),
 		kairos: await kairos.summaryOrDown(
 			{ id: maker.id, hcaId, slackId: maker.slackId },
 			rest.ship.kairosProjects,
-			round.buildStartsAt,
+			rest.ship.hoursFrom ?? round.buildStartsAt,
 			rest.ship.createdAt
 		)
 	};
@@ -47,6 +49,10 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const decision = str(f, 'decision') as ReviewInput['decision'];
 		return attempt(async () => {
+			const quests: NonNullable<ReviewInput['quests']> = {};
+			for (const [key, value] of f.entries())
+				if (key.startsWith('quest_') && (value === 'approved' || value === 'rejected'))
+					quests[Number(key.slice(6))] = value;
 			if (!(decision in done)) throw new GameError('Pick a decision.');
 			const hoursRaw = str(f, 'approvedHours').trim();
 			if (decision === 'approved' && !hoursRaw) throw new GameError('Fill in the approved hours.');
@@ -62,7 +68,8 @@ export const actions: Actions = {
 					features: str(f, 'features'),
 					deflation: str(f, 'deflation'),
 					notes: str(f, 'justification')
-				}
+				},
+				quests
 			});
 		}, done[decision] ?? 'Saved.');
 	}

@@ -44,7 +44,7 @@
 
 		{#if bug.riskyFiles?.length}
 			<p class="warning">
-				<b>Read this one carefully before merging.</b> It changes files that can run code on your
+				<b>Check this one carefully before merging.</b> It edits files that can run code on your
 				machine or in CI:
 				<span class="mono">{bug.riskyFiles.join(', ')}</span>
 			</p>
@@ -57,22 +57,21 @@
 
 		<section class="answer">
 			{#if bug.status === 'waiting'}
-				<h2>Your answer</h2>
+				<h2>Your reply</h2>
 				<p>
-					You have <b><Countdown to={bug.respondBy} {offset} /></b> to answer, or it will count as accepted.
-					Accepting means you agree it's a real bug. If you merge the PR too, it will only cost you half
-					the points :)
+					You have <b><Countdown to={bug.respondBy} {offset} /></b> to reply, or it counts as
+					accepted. Merge the PR too and you only lose half the points :)
 				</p>
 				<div class="row">
 					<form method="POST" action="?/accept" use:enhance>
-						<button class="btn leafy">Accept, it's a real bug</button>
+						<button class="btn leafy">Accept fix</button>
 					</form>
 					<button
 						class="btn ghost"
 						onclick={() => (disputing = !disputing)}
 						aria-expanded={disputing}
 					>
-						Dispute it
+						Dispute
 					</button>
 				</div>
 				{#if disputing}
@@ -80,21 +79,20 @@
 						<fieldset>
 							<legend>Why?</legend>
 							<label class="check">
-								<input type="radio" name="kind" value="not_a_bug" required /> It's not a bug
+								<input type="radio" name="kind" value="not_a_bug" required /> Not a bug
 							</label>
 							<label class="check">
-								<input type="radio" name="kind" value="duplicate" /> Someone already reported it
+								<input type="radio" name="kind" value="duplicate" /> Duplicate (already reported)
 							</label>
 							<label class="check">
-								<input type="radio" name="kind" value="severity" /> It's okay, but the severity is too
-								high
+								<input type="radio" name="kind" value="severity" /> Severity is too high
 							</label>
 							<label class="check">
 								<input type="radio" name="kind" value="other" /> Something else
 							</label>
 						</fieldset>
 						<div class="field">
-							<label for="reason">Explain it for the reviewer</label>
+							<label for="reason">Tell the reviewer why</label>
 							<textarea id="reason" name="reason" required minlength="10" rows="3"></textarea>
 						</div>
 						<button class="btn berry">Send dispute</button>
@@ -103,16 +101,16 @@
 			{:else}
 				{#if bug.status === 'accepted'}
 					<p>
-						You accepted this{bug.autoAccepted ? ' (no answer in time)' : ''}. Merge it on GitHub to
-						get half of your points back.
+						Accepted{bug.autoAccepted ? ' (no reply in time)' : ''}. Merge the PR on GitHub to only
+						lose half the points.
 					</p>
 				{:else if bug.status === 'disputed'}
-					<p>You disputed this. A reviewer will decide soon.</p>
+					<p>Disputed. A reviewer will look at it soon.</p>
 					{#if bug.disputeReason}<p class="muted">Your reason: {bug.disputeReason}</p>{/if}
 				{:else if bug.status === 'merged'}
 					<p>
-						Merged{bug.mergedBy === 'reviewer' ? ' (approved by a reviewer)' : ''}. Thanks for
-						fixing it.
+						Merged{bug.mergedBy === 'reviewer' ? ' (counted by a reviewer)' : ''}. Nice work fixing
+						it!
 					</p>
 				{/if}
 				{#if bug.resolutionNote}<p class="muted">Reviewer: {bug.resolutionNote}</p>{/if}
@@ -123,16 +121,16 @@
 	<aside class="card">
 		<h3>What's at stake</h3>
 		<ul>
-			<li>If it's a bug and you merge it, your project loses {points(cost / 2)}.</li>
-			<li>If it's a bug and you don't merge it, you lose {points(cost)}.</li>
-			<li>{data.raccoon.name} gets {points(theirPoints)} once it's merged.</li>
+			<li>If it's a real bug and you merge it, you lose {points(cost / 2)}.</li>
+			<li>If it's a real bug and you don't merge it, you lose {points(cost)}.</li>
+			<li>Once it's merged, {data.raccoon.name} gets {points(theirPoints)}.</li>
 		</ul>
 		{#if ['waiting', 'accepted', 'disputed'].includes(bug.status)}
 			<h3>Before you merge</h3>
 			<ul>
 				<li>Read every changed line.</li>
-				<li>Run it on your machine.</li>
-				<li>Be extra careful with CI, install scripts and dependencies.</li>
+				<li>Test it locally.</li>
+				<li>Watch out for CI, install scripts, and dependencies.</li>
 			</ul>
 		{/if}
 	</aside>

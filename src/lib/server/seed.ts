@@ -1,6 +1,5 @@
 import { db, schema } from './db/index.js';
 import { DEFAULT_SEASON_CONFIG } from './db/schema.js';
-import { roundDates } from '../game/phase.js';
 
 const ITEMS: Omit<typeof schema.items.$inferInsert, 'valueCents'>[] = [
 	{
@@ -220,11 +219,29 @@ export async function seedIfEmpty() {
 			.insert(schema.seasons)
 			.values({ name: 'Season 1', startsAt: start, config: DEFAULT_SEASON_CONFIG })
 			.returning();
-		for (let n = 1; n <= 4; n++) {
-			await tx
-				.insert(schema.rounds)
-				.values({ seasonId: season.id, number: n, ...roundDates(start, n) });
-		}
+		const et = (day: string) => new Date(`${day}T00:00:00-05:00`);
+		await tx.insert(schema.rounds).values([
+			{
+				seasonId: season.id,
+				number: 1,
+				buildStartsAt: et('2026-11-24'),
+				breakStartsAt: et('2026-12-01'),
+				breakEndsAt: et('2026-12-08'),
+				config: {
+					baseAcornsPerHour: 10,
+					poolAcornsPerHour: 10,
+					capMultiplier: 3,
+					globalPointsCap: 0
+				}
+			},
+			{
+				seasonId: season.id,
+				number: 2,
+				buildStartsAt: et('2026-12-08'),
+				breakStartsAt: et('2027-01-12'),
+				breakEndsAt: et('2027-01-20')
+			}
+		]);
 		await tx
 			.insert(schema.items)
 			.values(ITEMS.map((i) => ({ ...i, valueCents: i.price * DEFAULT_SEASON_CONFIG.acornCents })));

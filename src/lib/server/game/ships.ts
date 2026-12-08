@@ -10,6 +10,8 @@ import * as kairos from '../services/kairos.js';
 import * as storage from '../services/storage.js';
 import { gameState, lockUser, roundById } from './season.js';
 import { ladderProblem, sharedHackatime } from '../../game/ladder.js';
+import { hoursStart, type CountedWindow } from '../../game/hoursWindow.js';
+import { shipQuests, syncQuestPicks } from './quests.js';
 import type { SessionUser } from '../session.js';
 
 export class GameError extends Error {}
@@ -19,7 +21,7 @@ export async function callService<T>(service: string, fn: () => Promise<T>) {
 		return await fn();
 	} catch (e) {
 		console.error(e);
-		throw new GameError(`${service} didn't answer. Try again in a minute.`);
+		throw new GameError(`${service} didn't respond. Try again in a minute.`);
 	}
 }
 
@@ -36,6 +38,7 @@ export type ProjectInput = {
 	isUpdate: boolean;
 	updateDescription: string;
 	screenshots: (File | null)[];
+	quests?: number[];
 };
 
 type Ship = typeof schema.ships.$inferSelect;
@@ -107,7 +110,7 @@ export function projectFields(input: Omit<ProjectInput, 'isUpdate' | 'screenshot
 	const repo = repoUrl ? github.parseRepo(repoUrl) : null;
 	if (repoUrl && !repo)
 		throw new GameError(
-			'The repo must be a public GitHub link like https://github.com/you/project.'
+			'Repo must be a public GitHub link like https://github.com/you/project.'
 		);
 	const demoUrl = input.demoUrl.trim();
 	if (demoUrl && !isDemoUrl(demoUrl))
@@ -146,7 +149,7 @@ export async function saveProject(user: SessionUser, projectId: number, input: P
 
 	const row = await projectFor(user.id, projectId);
 	if (!row) throw new GameError('Project not found.');
-	if (isLocked(row.ship)) throw new GameError("This project is shipped, so it can't be edited.");
+	if (isLocked(row.ship)) throw new GameError("This project is already shipped, so it can't be edited.");
 
 	const saved = await saveScreenshots(input.screenshots);
 
@@ -157,7 +160,7 @@ export async function saveProject(user: SessionUser, projectId: number, input: P
 			.from(schema.ships)
 			.where(eq(schema.ships.projectId, projectId));
 		if (isLocked(shipped ?? null))
-			throw new GameError("This project is shipped, so it can't be edited.");
+			throw new GameError("This project is already shipped, so it can't be edited.");
 		const [current] = await tx
 			.select({ screenshots: schema.projects.screenshots })
 			.from(schema.projects)
@@ -175,10 +178,44 @@ export async function saveProject(user: SessionUser, projectId: number, input: P
 	});
 }
 
+export async function shipHoursStart(
+	userId: number,
+	shipId: number | null,
+	names: string[],
+	seasonStart: Date
+) {
+	if (!names.length) return seasonStart;
+	const ships = await db
+		.select({
+			id: schema.ships.id,
+			projects: schema.ships.hackatimeProjects,
+			end: schema.ships.createdAt
+		})
+		.from(schema.ships)
+		.where(and(eq(schema.ships.userId, userId), ne(schema.ships.status, 'rejected')));
+	const claims = await db
+		.select({ project: schema.assignments.hackatimeProject, end: schema.rounds.breakEndsAt })
+		.from(schema.assignments)
+		.innerJoin(schema.rounds, eq(schema.rounds.id, schema.assignments.roundId))
+		.where(
+			and(
+				eq(schema.assignments.raccoonId, userId),
+				inArray(schema.assignments.hackatimeProject, names),
+				inArray(schema.assignments.hoursStatus, ['pending', 'approved'])
+			)
+		);
+	const at = now();
+	const earlier: CountedWindow[] = [
+		...ships.filter((s) => s.id !== shipId),
+		...claims.map((c) => ({ projects: [c.project!], end: c.end < at ? c.end : at }))
+	];
+	return hoursStart(seasonStart, names, earlier);
+}
+
 export async function shipProject(user: SessionUser, projectId: number, input: ProjectInput) {
 	const project = await saveProject(user, projectId, input);
 	const [prior] = await db
-		.select({ roundId: schema.ships.roundId, status: schema.ships.status })
+		.select({ id: schema.ships.id, roundId: schema.ships.roundId, status: schema.ships.status })
 		.from(schema.ships)
 		.where(eq(schema.ships.projectId, project.id));
 	const again = prior?.status === 'changes';
@@ -187,13 +224,13 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 	if (again) {
 		if (!round || !['build', 'break', 'scoring'].includes(round.phase))
 			throw new GameError(
-				"That round is over, so this one can't be shipped again. Make a new project next round and tick the update box."
+				"That round is over, so you can't reship this one. Start a new project next season and tick the update box."
 			);
 	} else if (!round || round.phase !== 'build')
-		throw new GameError('You can only ship during build week.');
-	const { config } = state!;
-	if (!user.githubLogin) throw new GameError('Link your GitHub account first (settings).');
-	if (!hackatime.isConnected(user)) throw new GameError('Connect Hackatime first (settings).');
+		throw new GameError('You can only ship during the build round.');
+	const { config, season } = state!;
+	if (!user.githubLogin) throw new GameError('Link your GitHub account in settings first.');
+	if (!hackatime.isConnected(user)) throw new GameError('Connect Hackatime in settings first.');
 	if (!user.address)
 		throw new GameError('Add your address on Hack Club Auth, then refresh it in settings.');
 	if (!user.birthday)
@@ -210,17 +247,24 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 		throw new GameError('Pick at least one Hackatime project.');
 	if (kairos.enabled() && !project.kairosProjects.length && !project.kairosExemptNote)
 		throw new GameError('Pick at least one Kairos project.');
+	if ((input.quests?.length ?? 0) > 1) throw new GameError('You can only pick one quest per project.');
 	if (input.isUpdate && !project.updateDescription)
-		throw new GameError("You ticked the update box, so say what's new.");
+		throw new GameError("Say what's new since you ticked the update box.");
 
 	const sha = await callService('GitHub', () => github.headSha(repo));
-	if (!sha) throw new GameError("We couldn't find that repo on GitHub. Is it public?");
+	if (!sha) throw new GameError("Couldn't find that repo on GitHub. Make sure it's public.");
 
+	const hoursFrom = await shipHoursStart(
+		user.id,
+		prior?.id ?? null,
+		project.hackatimeProjects,
+		season!.startsAt
+	);
 	const claimedHours = await callService('Hackatime', () =>
-		hackatime.hoursFor(user, project.hackatimeProjects, round.buildStartsAt, now())
+		hackatime.hoursFor(user, project.hackatimeProjects, hoursFrom, now())
 	);
 	if (claimedHours <= 0)
-		throw new GameError('Those Hackatime projects have no time logged this round yet.');
+		throw new GameError('Those Hackatime projects have no new time logged yet.');
 
 	try {
 		return await db.transaction(async (tx) => {
@@ -251,7 +295,7 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 			);
 			if (clash.length)
 				throw new GameError(
-					`${clash.join(', ')} already counts for another project you shipped this round. Each Hackatime project can only count once.`
+					`${clash.join(', ')} is already used on another ship this round. Each Hackatime project can only count once.`
 				);
 			const problem = ladderProblem(
 				config.shipMinHours,
@@ -271,6 +315,7 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 				hackatimeProjects: project.hackatimeProjects,
 				kairosProjects: project.kairosProjects,
 				claimedHours,
+				hoursFrom,
 				status: 'pending' as const,
 				createdAt: now()
 			};
@@ -284,6 +329,7 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 			} else {
 				[saved] = await tx.insert(schema.ships).values(shipValues).returning();
 			}
+			await syncQuestPicks(tx, saved.id, user.id, input.quests ?? []);
 			await logAudit(
 				user.id,
 				existing ? 'ship.reshipped' : 'ship.created',
@@ -301,10 +347,10 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 
 export async function screenshotBytes(file: File) {
 	if (file.size > MAX_SCREENSHOT_MB * 1024 * 1024)
-		throw new GameError(`That screenshot is too big. Keep it under ${MAX_SCREENSHOT_MB}MB.`);
+		throw new GameError(`Screenshot is too big (max ${MAX_SCREENSHOT_MB}MB).`);
 	const bytes = new Uint8Array(await file.arrayBuffer());
 	if (!storage.imageType(bytes))
-		throw new GameError('The screenshot has to be a PNG, JPEG or WebP image.');
+		throw new GameError('Screenshots must be PNG, JPEG, or WebP.');
 	return bytes;
 }
 
@@ -314,6 +360,7 @@ export type ReviewInput = {
 	approvedHours: number | null;
 	note: string;
 	qi: QiInput;
+	quests?: Record<number, 'approved' | 'rejected'>;
 };
 
 export type QiInput = { features: string; deflation: string; notes: string };
@@ -349,7 +396,6 @@ export function settleQi(
 }
 
 export async function reviewShip(reviewer: SessionUser, shipId: number, input: ReviewInput) {
-	const { config } = await gameState();
 	return db.transaction(async (tx) => {
 		const [s] = await tx
 			.select()
@@ -377,6 +423,9 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 				.from(schema.justifications)
 				.where(eq(schema.justifications.shipId, shipId));
 			const qi = settleQi(input.qi, kept, hours < s.claimedHours);
+			const entries = await shipQuests(shipId, tx);
+			const missing = entries.find((e) => e.status === 'pending' && !input.quests?.[e.questId]);
+			if (missing) throw new GameError(`Approve or reject the "${missing.title}" quest.`);
 			await tx
 				.insert(schema.justifications)
 				.values({ shipId, ...qi })
@@ -397,6 +446,7 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 					reviewedAt: now()
 				})
 				.where(eq(schema.ships.id, shipId));
+			const { config } = (await roundById(s.roundId))!;
 			const amount = Math.round(hours * config.baseAcornsPerHour * 100) / 100;
 			await tx
 				.insert(schema.ledger)
@@ -420,8 +470,36 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 					target: schema.unifiedOutbox.shipId,
 					set: { state: 'waiting', error: null }
 				});
+			for (const e of entries) {
+				const decided = input.quests?.[e.questId];
+				if (!decided || decided === e.status) continue;
+				await tx
+					.update(schema.questEntries)
+					.set({ status: decided, reviewerId: reviewer.id, reviewedAt: now() })
+					.where(eq(schema.questEntries.id, e.id));
+				if (decided === 'approved') {
+					const unlocked = await tx
+						.select({ name: schema.items.name })
+						.from(schema.items)
+						.where(and(eq(schema.items.questId, e.questId), eq(schema.items.active, true)));
+					await notify(
+						s.userId,
+						{
+							kind: 'quest.approved',
+							title: `Quest approved: ${e.title}`,
+							body: unlocked.length
+								? `Unlocked in the shop: ${unlocked.map((i) => i.name).join(', ')} (still costs acorns).`
+								: 'Nice work!',
+							link: '/shop',
+							dedupeKey: `quest.approved.${e.id}`
+						},
+						tx
+					);
+				}
+			}
 			const bonus = s.status === 'approved' ? 0 : await payReferral(tx, s, reviewer.id);
-			const unchanged = s.status === 'approved' && s.tier === input.tier && s.approvedHours === hours;
+			const unchanged =
+				s.status === 'approved' && s.tier === input.tier && s.approvedHours === hours;
 			if (!unchanged)
 				await notify(
 					s.userId,
@@ -429,15 +507,22 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 						kind: 'ship.approved',
 						title:
 							s.status === 'approved'
-								? 'Your ship review was updated'
-								: 'Your project was approved',
-						body: `Tier ${input.tier}, ${hours} hours approved (${amount} acorns).${bonus ? ` Plus ${bonus} bonus acorns for joining with an invite.` : ''}`,
+								? 'Your project review was updated'
+								: 'Your project is approved!',
+						body: `Tier ${input.tier}, ${hours}h approved (+${amount} acorns).${bonus ? ` Plus +${bonus} bonus acorns from your invite!` : ''}`,
 						link: `/projects/${s.projectId}`,
 						dedupeKey: s.status === 'approved' ? undefined : `ship.approved.${s.id}`
 					},
 					tx
 				);
 		} else {
+			if (input.decision === 'rejected')
+				await tx
+					.update(schema.questEntries)
+					.set({ status: 'rejected', reviewerId: reviewer.id, reviewedAt: now() })
+					.where(
+						and(eq(schema.questEntries.shipId, shipId), eq(schema.questEntries.status, 'pending'))
+					);
 			await tx
 				.update(schema.ships)
 				.set({
@@ -453,8 +538,8 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 					kind: `ship.${input.decision}`,
 					title:
 						input.decision === 'changes'
-							? 'Your project needs a few changes'
-							: 'Your project got rejected :(',
+							? 'Your project needs a few tweaks'
+							: 'Your project was not accepted :(',
 					body: input.note.trim(),
 					link: `/projects/${s.projectId}`
 				},

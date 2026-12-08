@@ -6,7 +6,7 @@ import { rateLimit } from '#lib/server/ratelimit.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	const { round, config } = await gameState();
+	const { round } = await gameState();
 	const rows = await myProjects(locals.user!.id);
 	const live = rows.flatMap((r) =>
 		r.ship && r.ship.roundId === round?.id && r.ship.status !== 'rejected' ? [r.ship] : []
@@ -19,7 +19,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 			screenshot: r.project.screenshots[0] ?? null,
 			ship: r.ship ? { status: r.ship.status, round: r.round?.number ?? null } : null
 		})),
-		ladder: config.shipMinHours,
 		shipped: live.length
 	};
 };

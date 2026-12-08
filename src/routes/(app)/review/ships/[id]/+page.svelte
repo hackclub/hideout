@@ -4,7 +4,7 @@
 	import StaffFlash from '#lib/ui/staff/StaffFlash.svelte';
 	import Who from '#lib/ui/staff/Who.svelte';
 	import KairosHours from '#lib/ui/staff/KairosHours.svelte';
-	import { bugStamp, sevTone, shipStamp } from '#lib/game/labels.js';
+	import { bugStamp, questStamp, sevTone, shipStamp } from '#lib/game/labels.js';
 	import { age, hrs, repoName, shortSha, et } from '#lib/ui/staff/format.js';
 	import { tiers, verdicts } from '#lib/ui/staff/tiers.js';
 	import type { PageProps } from './$types';
@@ -12,6 +12,7 @@
 	let { data, form }: PageProps = $props();
 
 	const ship = $derived(data.ship);
+	const from = $derived(ship.hoursFrom ?? data.shipRound.buildStartsAt);
 	const own = $derived(ship.userId === data.me.id);
 	const flagged = $derived(data.perDay > 12);
 	const next = $derived(data.queue.find((q) => q.id !== ship.id && q.userId !== data.me.id));
@@ -117,10 +118,10 @@
 				<dd>
 					<strong>{hrs(ship.claimedHours)}</strong>
 					<span class="muted small">
-						{#if new Date(data.shippedAt) > new Date(data.shipRound.buildStartsAt)}
-							from {et(data.shipRound.buildStartsAt)} to {et(data.shippedAt)}
+						{#if new Date(data.shippedAt) > new Date(from)}
+							from {et(from)} to {et(data.shippedAt)}
 						{:else}
-							counted from {et(data.shipRound.buildStartsAt)}
+							counted from {et(from)}
 						{/if}
 					</span>
 				</dd>
@@ -153,6 +154,23 @@
 				</p>
 			{/if}
 		</section>
+
+		{#if data.quests.length}
+			<section class="card">
+				<h2>Quests</h2>
+				<ul class="list">
+					{#each data.quests as q (q.id)}
+						<li>
+							<span>
+								<b>{q.title}</b>
+								{#if q.description}<span class="muted small">{q.description}</span>{/if}
+							</span>
+							<Stamp {...questStamp[q.status]} />
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
 
 		<section class="card">
 			<h2>Maker</h2>
@@ -254,7 +272,7 @@
 			</dl>
 			{#if data.shipRound.status === 'open'}
 				<details>
-					<summary>Fix the tier or the QI fields</summary>
+					<summary>Fix the tier, quests, or QI fields</summary>
 					<form method="POST" action="?/review" use:enhance class="stack fix-tier">
 						<input type="hidden" name="decision" value="approved" />
 						<input type="hidden" name="approvedHours" value={ship.approvedHours} />
@@ -267,6 +285,31 @@
 								</label>
 							{/each}
 						</fieldset>
+						{#each data.quests as q (q.id)}
+							<fieldset>
+								<legend class="mini-label">Quest: {q.title}</legend>
+								<div class="choices">
+									<label class="check">
+										<input
+											type="radio"
+											name="quest_{q.questId}"
+											value="approved"
+											checked={q.status === 'approved'}
+											required
+										/> Approve
+									</label>
+									<label class="check">
+										<input
+											type="radio"
+											name="quest_{q.questId}"
+											value="rejected"
+											checked={q.status === 'rejected'}
+											required
+										/> Reject
+									</label>
+								</div>
+							</fieldset>
+						{/each}
 						<p class="muted small">
 							Hours stay at {hrs(ship.approvedHours)}. They can't be changed here after approval.
 						</p>
@@ -346,6 +389,20 @@
 							{/each}
 						</div>
 					</fieldset>
+					{#each data.quests as q (q.id)}
+						<fieldset>
+							<legend class="mini-label">Quest: {q.title}</legend>
+							{#if q.description}<p class="muted small">{q.description}</p>{/if}
+							<div class="choices">
+								<label class="check">
+									<input type="radio" name="quest_{q.questId}" value="approved" required /> Approve
+								</label>
+								<label class="check">
+									<input type="radio" name="quest_{q.questId}" value="rejected" required /> Reject
+								</label>
+							</div>
+						</fieldset>
+					{/each}
 					<div class="field">
 						<label for="hours">
 							Approved hours <span class="hint">

@@ -11,9 +11,10 @@
 	const t = $derived(data.t);
 	const target = $derived(t.target);
 	const stamp = $derived(target.global ? globalBugStamp : bugStamp);
-	const canFix = $derived(data.phase === 'break' && t.a.status === 'active');
+	const building = $derived(target.global && data.phase === 'build');
+	const canFix = $derived((data.phase === 'break' || building) && t.a.status === 'active');
 	const canLog = $derived(
-		['break', 'scoring'].includes(data.phase) || t.a.hoursStatus === 'approved'
+		['break', 'scoring'].includes(data.phase) || building || t.a.hoursStatus === 'approved'
 	);
 </script>
 
@@ -38,12 +39,16 @@
 			</p>
 			<p class="desc">{target.description}</p>
 			{#if target.global}
-				<p class="note">Open your PR on the project or on your fork.</p>
+				<p class="note">
+					Open your PR on the repo or on your fork.{data.globalPointsCap
+						? ` Global fixes earn 0.8x points, up to ${data.globalPointsCap} points a round.`
+						: ''}
+				</p>
 			{/if}
 			{#if target.rejected}
 				<p class="note">
-					This project got rejected, so we recommend you stop working on it. Fixes you already sent
-					still count for your hours.
+					This project was rejected, so you can skip it. Fixes you already sent still count for your
+					hours.
 				</p>
 			{/if}
 			{#if target.runSteps}

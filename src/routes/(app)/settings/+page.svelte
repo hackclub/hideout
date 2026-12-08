@@ -30,7 +30,7 @@
 			<li>
 				<span>
 					<b>Hackatime</b>
-					<span class="meta">Tracks your coding time. Only Hackatime hours earn acorns.</span>
+					<span class="meta">Tracks your coding hours so you can earn acorns.</span>
 				</span>
 				{#if data.hackatime}
 					<div class="row">
@@ -47,7 +47,7 @@
 				<li>
 					<span>
 						<b>Kairos</b>
-						<span class="meta">Our new tracking tool. It works great with AI too.</span>
+						<span class="meta">Our new time tracker. Works well with AI, and you need to pick your project in it to ship.</span>
 					</span>
 					{#if data.kairos === true}
 						<Stamp text="Installed" tone="ok" />
@@ -63,7 +63,7 @@
 			<li>
 				<span>
 					<b>GitHub</b>
-					<span class="meta">Your fix PRs have to come from this account.</span>
+					<span class="meta">Your project repos and fix PRs need to come from this account.</span>
 				</span>
 				<div class="row">
 					{#if data.githubLogin}<Stamp text="@{data.githubLogin}" tone="ok" />{/if}
@@ -77,11 +77,11 @@
 					<b>Slack</b>
 					{#if data.slack}
 						<span class="meta">
-							Heidi DMs you when something needs you, like a new fix or a timer about to run out.
+							Heidi DMs you when something comes up, like a new fix or a deadline.
 						</span>
 					{:else}
 						<span class="meta">
-							Your Hack Club account has no Slack linked, so news only shows up in <a
+							Your Hack Club account has no Slack linked, so updates only show up in <a
 								href="/notifications"
 							>
 								Notifications
@@ -97,8 +97,7 @@
 	<section class="card">
 		<h2>Address and birthday</h2>
 		<p class="muted">
-			These come from your Hack Club Auth account. Hack Club needs them when your hours are sent
-			over, and Shop prizes get mailed to your address.
+			These come from Hack Club Auth. Hack Club needs them to log your hours and mail shop prizes.
 		</p>
 		<dl>
 			<dt>Address</dt>
@@ -124,7 +123,7 @@
 	<section class="card">
 		<h2>Invite a friend</h2>
 		<p class="muted">
-			When they ship, you get {INVITER_ACORNS} acorns and they get {FRIEND_ACORNS}.
+			Share your link. When they ship, you get {INVITER_ACORNS} acorns and they get {FRIEND_ACORNS}.
 		</p>
 		<InviteLink {...data.invite} />
 	</section>

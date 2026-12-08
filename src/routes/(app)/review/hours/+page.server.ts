@@ -1,5 +1,6 @@
 import { requireStaff } from '#lib/server/guards.js';
 import { hoursQueue, refreshHours } from '#lib/server/game/admin.js';
+import { fixWindowStart } from '#lib/game/phase.js';
 import { reviewBreakHours } from '#lib/server/game/hours.js';
 import { GameError } from '#lib/server/game/ships.js';
 import { attempt, num, str } from '#lib/server/actions.js';
@@ -14,7 +15,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			kairos.summaryOrDown(
 				c.raccoon,
 				c.a.kairosProject ? [c.a.kairosProject] : [],
-				c.round.breakStartsAt,
+				fixWindowStart(c.round, c.global !== null, c.a.createdAt),
 				c.round.breakEndsAt
 			)
 		)

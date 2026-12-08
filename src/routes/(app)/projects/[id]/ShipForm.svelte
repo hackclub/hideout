@@ -10,6 +10,7 @@
 		isUpdate: boolean;
 		picked: string[];
 		kairosPicked: string[];
+		quests: number[];
 	};
 </script>
 
@@ -17,6 +18,7 @@
 	import { applyAction, enhance } from '$app/forms';
 	import Countdown from '#lib/ui/Countdown.svelte';
 	import Flash from '#lib/ui/Flash.svelte';
+	import { when } from '#lib/game/labels.js';
 
 	let {
 		draft = $bindable(),
@@ -28,6 +30,8 @@
 		kairosExempt,
 		taken,
 		building,
+		hoursFrom,
+		quests,
 		screenshots,
 		closesAt,
 		offset,
@@ -44,6 +48,8 @@
 		kairosExempt: boolean;
 		taken: string[];
 		building: boolean;
+		hoursFrom: Date | string | undefined;
+		quests: { id: number; title: string; description: string }[];
 		screenshots: string[];
 		closesAt: Date | string | undefined;
 		offset: number;
@@ -70,18 +76,18 @@
 	{#if !building}
 		<p class="note">
 			{again
-				? "This round is over, so it can't be shipped again. Make a new project next round and tick the update box."
-				: 'You can ship it once build week starts. Save it for now.'}
+				? "This round is over, so you can't ship it again here. Start a new project next season and tick the update box."
+				: 'You can ship once the build round starts. Save your draft for now.'}
 		</p>
 	{/if}
 	{#if building && !ready}
 		<p class="note">
-			Connect Hackatime and link GitHub in <a href="/settings">settings</a> before you ship.
+			Connect Hackatime and GitHub in <a href="/settings">settings</a> before you ship.
 		</p>
 	{/if}
 	{#if building && !details}
 		<p class="note">
-			Hack Club needs your address and birthday. Add them on Hack Club Auth, then refresh them in <a
+			Hack Club needs your address and birthday. Add them on Hack Club Auth, then refresh in <a
 				href="/settings"
 			>
 				settings
@@ -99,7 +105,7 @@
 					type: 'failure',
 					status: 400,
 					location: action.pathname,
-					data: { ok: false, message: 'That screenshot is too big. Keep it under 5MB.' }
+					data: { ok: false, message: 'Screenshot is too big (max 5MB).' }
 				});
 				return;
 			}
@@ -129,7 +135,7 @@
 			</div>
 			<div class="field">
 				<label for="repoUrl">
-					GitHub repo <span class="hint">Public, so raccoons can see it</span>
+					GitHub repo <span class="hint">Public repo</span>
 				</label>
 				<input
 					id="repoUrl"
@@ -152,7 +158,7 @@
 				bind:value={draft.fields.description}></textarea>
 		</div>
 		<div class="field">
-			<label for="demoUrl">Demo link <span class="hint">Where raccoons can try it</span></label>
+			<label for="demoUrl">Demo link <span class="hint">Where people can try it</span></label>
 			<input
 				id="demoUrl"
 				name="demoUrl"
@@ -169,7 +175,7 @@
 					<label for="screenshot{i + 1}">
 						Screenshot {i + 1}
 						<span class="hint">
-							{screenshots[i] ? 'Leave it empty to keep this one' : 'PNG, JPEG or WebP, under 5MB'}
+							{screenshots[i] ? 'Leave blank to keep this one' : 'PNG, JPEG, or WebP, under 5MB'}
 						</span>
 					</label>
 					{#if screenshots[i]}
@@ -190,14 +196,14 @@
 			<label class="check">
 				<input type="checkbox" name="isUpdate" bind:checked={draft.isUpdate} />
 				<span>
-					This project was started before this round, or was shipped before to Hack Club (including
-					Hideout).
+					This project was started before Season 1 (Nov 24), or shipped to Hack Club before
+					(including Hideout).
 				</span>
 			</label>
 			{#if draft.isUpdate}
 				<div class="field">
 					<label for="updateDescription">
-						What's new? <span class="hint">What you added or changed this round</span>
+						What's new? <span class="hint">What you added or changed since then</span>
 					</label>
 					<textarea
 						id="updateDescription"
@@ -210,19 +216,19 @@
 			{/if}
 		</div>
 
-		<p>Your README has to explain what the project does and how to run it</p>
+		<p>Make sure your README explains what the project does and how to run it.</p>
 
 		<fieldset>
 			<legend>
 				Hackatime projects
 				<span class="hint">
 					{building
-						? "Pick the ones you worked on for this. Hours count from the start of this round's build week."
-						: 'Pick the ones you work on for this. Only build week hours count when you ship.'}
+						? `Pick the ones you used (6h+ needed). Hours count from ${hoursFrom ? when(hoursFrom) : 'the season start (Nov 24)'}.`
+						: 'Pick the ones you used. Hours count from the season start (Nov 24).'}
 				</span>
 			</legend>
 			{#if htDown}
-				<p class="note">Hackatime didn't answer. Refresh this page in a minute.</p>
+				<p class="note">Hackatime didn't answer. Try refreshing in a minute.</p>
 			{/if}
 			{#if htProjects.length}
 				<div class="grid ht">
@@ -238,7 +244,7 @@
 							/>
 							<span class="mono">{p.name}</span>
 							<span class="muted hours">
-								{used ? 'in another ship' : `${(p.seconds / 3600).toFixed(1)}h`}
+								{used ? 'used in another ship' : `${(p.seconds / 3600).toFixed(1)}h`}
 							</span>
 						</label>
 					{/each}
@@ -248,7 +254,7 @@
 				</p>
 			{:else if !htDown}
 				<p class="muted">
-					No Hackatime time {building ? 'this round' : ''} yet. Is Hackatime installed in your editor?
+					No Hackatime time yet. Make sure Hackatime is running in your editor.
 				</p>
 			{/if}
 		</fieldset>
@@ -257,13 +263,13 @@
 			<fieldset>
 				<legend>
 					Kairos projects
-					<span class="hint">Pick the ones you worked on for this.</span>
+					<span class="hint">Pick the ones you used for this project.</span>
 				</legend>
 				{#if kairosExempt}
 					<p class="note">Staff said this project can ship without Kairos.</p>
 				{:else if kairos === 'none'}
 					<p class="note">
-						You need Kairos to ship. Get it at <a
+						You need Kairos to ship. Set it up at <a
 							href="https://kairos.hackclub.com"
 							target="_blank"
 							rel="noopener"
@@ -272,7 +278,7 @@
 						</a>, then come back and pick your project.
 					</p>
 				{:else if kairos === 'down'}
-					<p class="note">Kairos didn't answer. Refresh this page in a minute.</p>
+					<p class="note">Kairos didn't answer. Try refreshing in a minute.</p>
 				{/if}
 				{#if kairosProjects.length}
 					<div class="grid ht">
@@ -290,8 +296,47 @@
 						{/each}
 					</div>
 				{:else if kairos === 'ok' && !kairosExempt}
-					<p class="muted">No Kairos time this round yet. Is Kairos running?</p>
+					<p class="muted">No Kairos time yet. Make sure Kairos is running.</p>
 				{/if}
+			</fieldset>
+		{/if}
+
+		{#if quests.length}
+			<fieldset>
+				<legend>
+					Doing a quest?
+					<span class="hint">
+						Optional, at most one per ship. A reviewer approves or rejects it with your project, and
+						approved quests unlock their shop item for good (still costs acorns).
+					</span>
+				</legend>
+				<div class="grid quests">
+					<label class="check">
+						<input
+							type="radio"
+							name="quest"
+							value=""
+							checked={!draft.quests.length}
+							onchange={() => (draft.quests = [])}
+						/>
+						<span><b>No quest</b></span>
+					</label>
+					{#each quests as q (q.id)}
+						<label class="check">
+							<input
+								type="radio"
+								name="quest"
+								value={q.id}
+								checked={draft.quests[0] === q.id}
+								onchange={() => (draft.quests = [q.id])}
+							/>
+							<span>
+								<b>{q.title}</b>
+								{#if q.description}<span class="muted quest-desc">{q.description}</span>{/if}
+							</span>
+						</label>
+					{/each}
+				</div>
 			</fieldset>
 		{/if}
 
@@ -305,7 +350,8 @@
 					{busy === 'ship' ? 'Shipping…' : 'Ship it'}
 				</button>
 				<span class="hint">
-					Shipping freezes your repo at its current commit. You can't edit it after that.
+					Shipping freezes your repo at its latest commit. You can only edit it again if a reviewer
+					asks for changes.
 				</span>
 			{/if}
 		</div>
@@ -373,6 +419,14 @@
 	.used:not(:has(input:checked)) {
 		opacity: 0.6;
 		cursor: not-allowed;
+	}
+	.quests {
+		--min: 260px;
+		--gap: var(--s-2);
+	}
+	.quest-desc {
+		display: block;
+		font-size: var(--fs-1);
 	}
 	.hours {
 		margin-left: auto;

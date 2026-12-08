@@ -85,8 +85,8 @@ async function remindShippers() {
 	for (const { id } of rows) {
 		await notify(id, {
 			kind: 'ship.reminder',
-			title: 'Build week ends in less than a day',
-			body: "You haven't shipped a project this round yet.",
+			title: 'Less than a day left to ship!',
+			body: "You haven't shipped a project this round yet. Get it in before the deadline :)",
 			link: '/projects',
 			dedupeKey: `${key}${id}`
 		});

@@ -25,6 +25,11 @@ export function seasonConfig(season: Season | null): SeasonConfig {
 	) as SeasonConfig;
 }
 
+// Rounds can pin their own rates (round 1 keeps 10/10/3x after the season moved to 15/5/2x).
+export function roundConfig(season: Season | null, round: Pick<Round, 'config'>): SeasonConfig {
+	return { ...seasonConfig(season), ...round.config } as SeasonConfig;
+}
+
 export function viewRound(round: Round, config: SeasonConfig, at = now()): RoundView {
 	return {
 		...round,
@@ -50,13 +55,23 @@ export async function gameState() {
 			config,
 			rounds: [] as RoundView[],
 			round: null as RoundView | null,
-			raid: null as RoundView | null
+			raid: null as RoundView | null,
+			raidConfig: config
 		};
-	const rounds = (await seasonRounds(season.id)).map((r) => viewRound(r, config));
+	const rounds = (await seasonRounds(season.id)).map((r) =>
+		viewRound(r, roundConfig(season, r))
+	);
 	const current = pickCurrent(rounds, now());
 	const round = current ? rounds.find((r) => r.id === current.id)! : null;
 	const raid = rounds.find((r) => r.phase === 'break' || r.phase === 'scoring') ?? round;
-	return { season, config, rounds, round, raid };
+	return {
+		season,
+		config: round ? roundConfig(season, round) : config,
+		rounds,
+		round,
+		raid,
+		raidConfig: raid ? roundConfig(season, raid) : config
+	};
 }
 
 export async function roundById(id: number) {
@@ -66,7 +81,7 @@ export async function roundById(id: number) {
 		.select()
 		.from(schema.seasons)
 		.where(eq(schema.seasons.id, round.seasonId));
-	const config = seasonConfig(season ?? null);
+	const config = roundConfig(season ?? null, round);
 	return { round: viewRound(round, config), season, config };
 }
 

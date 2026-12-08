@@ -3,9 +3,15 @@ import { TZ } from './time.js';
 type Tone = 'ok' | 'bad' | 'warn' | 'info' | 'plain';
 
 export const shipStamp: Record<string, { text: string; tone: Tone }> = {
-	pending: { text: 'Waiting for review', tone: 'info' },
+	pending: { text: 'In review', tone: 'info' },
 	approved: { text: 'Approved', tone: 'ok' },
 	changes: { text: 'Needs changes', tone: 'warn' },
+	rejected: { text: 'Not accepted', tone: 'bad' }
+};
+
+export const questStamp: Record<string, { text: string; tone: Tone }> = {
+	pending: { text: 'In review', tone: 'info' },
+	approved: { text: 'Approved', tone: 'ok' },
 	rejected: { text: 'Not accepted', tone: 'bad' }
 };
 
@@ -21,14 +27,14 @@ export const bugStamp: Record<string, { text: string; tone: Tone }> = {
 
 export const globalBugStamp: Record<string, { text: string; tone: Tone }> = {
 	...bugStamp,
-	waiting: { text: 'Waiting for review', tone: 'info' }
+	waiting: { text: 'In review', tone: 'info' }
 };
 
 export const orderStamp: Record<string, { text: string; tone: Tone }> = {
 	pending: { text: 'Pending', tone: 'info' },
 	approved: { text: 'Approved', tone: 'ok' },
 	fulfilled: { text: 'Sent', tone: 'ok' },
-	rejected: { text: 'Rejected', tone: 'bad' },
+	rejected: { text: 'Declined', tone: 'bad' },
 	cancelled: { text: 'Cancelled', tone: 'plain' }
 };
 
