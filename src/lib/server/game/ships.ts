@@ -403,7 +403,8 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 			.where(eq(schema.ships.id, shipId))
 			.for('update');
 		if (!s) throw new GameError('Ship not found.');
-		if (s.userId === reviewer.id) throw new GameError("You can't review your own ship.");
+		if (s.userId === reviewer.id && reviewer.role !== 'admin')
+			throw new GameError("You can't review your own ship.");
 		if (s.status === 'approved' && input.decision !== 'approved')
 			throw new GameError('This ship is already approved. Ask an admin to undo it.');
 		const [round] = await tx.select().from(schema.rounds).where(eq(schema.rounds.id, s.roundId));

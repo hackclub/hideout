@@ -13,7 +13,7 @@
 
 	const ship = $derived(data.ship);
 	const from = $derived(ship.hoursFrom ?? data.shipRound.buildStartsAt);
-	const own = $derived(ship.userId === data.me.id);
+	const own = $derived(ship.userId === data.me.id && data.me.role !== 'admin');
 	const flagged = $derived(data.perDay > 12);
 	const next = $derived(data.queue.find((q) => q.id !== ship.id && q.userId !== data.me.id));
 	let decision = $state<'approved' | 'changes' | 'rejected'>('approved');
