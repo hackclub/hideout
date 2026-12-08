@@ -1,7 +1,7 @@
 import { eq, inArray } from 'drizzle-orm';
 import { db, schema, type Tx } from './db/index.js';
 import { config } from './config.js';
-import { inviterByCode, notifyJoined } from './invites.js';
+import { inviterByCode, notifyJoined, paySignupReferral } from './invites.js';
 import { joinChannels } from './services/slack.js';
 import type { Address } from './db/schema.js';
 
@@ -40,6 +40,7 @@ export async function upsertUser(p: Profile, inviteCode?: string) {
 			})
 			.where(eq(schema.users.id, existing.id))
 			.returning();
+		await paySignupReferral(u, false);
 		return u;
 	}
 	const inviter = inviteCode ? await inviterByCode(inviteCode) : null;
@@ -62,7 +63,7 @@ export async function upsertUser(p: Profile, inviteCode?: string) {
 		})
 		.returning();
 	if (u.slackId) joinChannels(u.slackId).catch((e) => console.error('[slack] invite failed', e));
-	if (inviter) await notifyJoined(inviter.id, u.id);
+	if (inviter && !(await paySignupReferral(u, true))) await notifyJoined(inviter.id, u.id);
 	return u;
 }
 

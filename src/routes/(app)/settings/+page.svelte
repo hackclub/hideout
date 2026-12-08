@@ -4,7 +4,7 @@
 	import Flash from '#lib/ui/Flash.svelte';
 	import Stamp from '#lib/ui/Stamp.svelte';
 	import InviteLink from '#lib/ui/InviteLink.svelte';
-	import { FRIEND_ACORNS, INVITER_ACORNS } from '#lib/game/invites.js';
+	import { FRIEND_ACORNS, INVITER_ACORNS, SIGNUP_ACORNS } from '#lib/game/invites.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -123,7 +123,7 @@
 	<section class="card">
 		<h2>Invite a friend</h2>
 		<p class="muted">
-			Share your link. When they ship, you get {INVITER_ACORNS} acorns and they get {FRIEND_ACORNS}.
+			Share your link. You get {SIGNUP_ACORNS} acorns when a friend joins and verifies. When their first project is approved, you get {INVITER_ACORNS - SIGNUP_ACORNS} more and they get {FRIEND_ACORNS}.
 		</p>
 		<InviteLink {...data.invite} />
 	</section>
