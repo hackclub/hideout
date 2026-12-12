@@ -243,7 +243,7 @@ export async function resolveDispute(
 	await db.transaction(async (tx) => {
 		const { bug, ship } = await loadBug(tx, bugId);
 		if (bug.status !== 'disputed' || !ship) throw new GameError('This fix is not in dispute.');
-		if (await mustStepAside(reviewer.id, [bug.raccoonId, ship.userId], tx))
+		if (await mustStepAside(reviewer, [bug.raccoonId, ship.userId], tx))
 			throw new GameError("You're part of this one, let someone else decide.");
 		if (!input.note.trim()) throw new GameError('Write a short reason, both sides will see it.');
 
@@ -314,7 +314,7 @@ export async function checkFix(
 ) {
 	await db.transaction(async (tx) => {
 		const { bug, ship } = await loadBug(tx, bugId);
-		if (await mustStepAside(reviewer.id, [bug.raccoonId, ship?.userId], tx))
+		if (await mustStepAside(reviewer, [bug.raccoonId, ship?.userId], tx))
 			throw new GameError("You're part of this one, let someone else check it.");
 		if (input.result !== 'confirmed' && !input.note.trim())
 			throw new GameError('Write a short reason, both sides will see it.');
@@ -366,7 +366,7 @@ export async function reviewUnmerged(
 	if (!row) throw new GameError('Fix not found.');
 	if (row.bug.status !== 'accepted' || row.bug.unmergedReviewed)
 		throw new GameError('This fix is not waiting on that decision.');
-	if (await mustStepAside(reviewer.id, [row.bug.raccoonId, row.ownerId]))
+	if (await mustStepAside(reviewer, [row.bug.raccoonId, row.ownerId]))
 		throw new GameError("You're part of this one, let someone else decide.");
 	const r = await roundById(row.bug.roundId);
 	if (!r || !['ready', 'closed'].includes(r.round.phase))
@@ -395,7 +395,7 @@ export async function reviewGlobalFix(
 		const { bug } = await loadBug(tx, bugId);
 		if (bug.globalId === null || bug.status !== 'waiting')
 			throw new GameError('This fix is not waiting for review.');
-		if (await mustStepAside(reviewer.id, [bug.raccoonId], tx))
+		if (await mustStepAside(reviewer, [bug.raccoonId], tx))
 			throw new GameError("You're part of this one, let someone else decide.");
 		if (input.outcome !== 'accepted' && !input.note.trim())
 			throw new GameError('Write a short reason, the raccoon sees it.');

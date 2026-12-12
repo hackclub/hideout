@@ -156,7 +156,8 @@ export async function reviewBreakHours(
 			.where(eq(schema.assignments.id, assignmentId))
 			.for('update');
 		if (!a) throw new GameError('Not found.');
-		if (a.raccoonId === reviewer.id) throw new GameError("You can't review your own hours.");
+		if (a.raccoonId === reviewer.id && reviewer.role !== 'admin')
+			throw new GameError("You can't review your own hours.");
 		if (a.hoursStatus !== 'pending') throw new GameError('Nothing to review here.');
 		const r = await roundById(a.roundId);
 		if (!r) throw new GameError('Round not found.');

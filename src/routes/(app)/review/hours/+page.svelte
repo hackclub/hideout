@@ -105,7 +105,7 @@
 				{/if}
 				<span class="mini-label">What they worked on</span>
 				<p class="quote">{c.a.note}</p>
-				{#if c.raccoon.id === data.me.id}
+				{#if c.raccoon.id === data.me.id && data.me.role !== 'admin'}
 					<p class="actions muted">These are your hours, so someone else approves them.</p>
 				{:else}
 					<form method="POST" action="?/review" use:enhance class="actions">

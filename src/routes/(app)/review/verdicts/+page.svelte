@@ -92,7 +92,7 @@
 								</span>
 							</p>
 						</div>
-						{#if s.ship.userId === data.me.id}
+						{#if s.ship.userId === data.me.id && data.me.role !== 'admin'}
 							<span class="muted small">Your ship</span>
 						{:else}
 							<form method="POST" action="?/verdict" use:enhance class="btns">

@@ -8,6 +8,7 @@
 	let {
 		row,
 		me,
+		admin = false,
 		staff,
 		tags,
 		facts,
@@ -24,6 +25,7 @@
 			builder?: Person;
 		};
 		me: number;
+		admin?: boolean;
 		staff: number[];
 		tags?: Snippet;
 		facts?: Snippet;
@@ -33,7 +35,7 @@
 
 	const party = $derived(row.raccoon.id === me || row.builder?.id === me);
 	const stepAside = $derived(
-		party && staff.some((id) => id !== row.raccoon.id && id !== row.builder?.id)
+		party && !admin && staff.some((id) => id !== row.raccoon.id && id !== row.builder?.id)
 	);
 </script>
 
@@ -71,7 +73,11 @@
 		<p class="actions muted">You're on this one, so someone else on the team decides.</p>
 	{:else}
 		{#if party}
-			<p class="muted small">You're on this one, but nobody else on the team can decide it.</p>
+			<p class="muted small">
+				{admin
+					? "You're on this one, deciding as an admin."
+					: "You're on this one, but nobody else on the team can decide it."}
+			</p>
 		{/if}
 		{@render decide()}
 	{/if}

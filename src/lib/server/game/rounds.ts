@@ -118,7 +118,8 @@ export async function setVerdict(
 ) {
 	const [s] = await db.select().from(schema.ships).where(eq(schema.ships.id, shipId));
 	if (!s) throw new GameError('Ship not found.');
-	if (s.userId === reviewer.id) throw new GameError("You can't judge your own project.");
+	if (s.userId === reviewer.id && reviewer.role !== 'admin')
+		throw new GameError("You can't judge your own project.");
 	if (s.status !== 'approved') throw new GameError('Only approved ships get a verdict.');
 	const r = await roundById(s.roundId);
 	if (!r || r.round.status === 'closed') throw new GameError('That round is already closed.');

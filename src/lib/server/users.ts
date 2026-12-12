@@ -83,12 +83,12 @@ export async function staffIds(tx?: Tx) {
 	return rows.map((r) => r.id);
 }
 
-// Someone on a fix can still decide it when nobody else on staff could.
+// Someone on a fix can still decide it when nobody else on staff could. Admins never step aside.
 export async function mustStepAside(
-	reviewerId: number,
+	reviewer: { id: number; role: string },
 	parties: (number | null | undefined)[],
 	tx?: Tx
 ) {
-	if (!parties.includes(reviewerId)) return false;
+	if (reviewer.role === 'admin' || !parties.includes(reviewer.id)) return false;
 	return (await staffIds(tx)).some((id) => !parties.includes(id));
 }

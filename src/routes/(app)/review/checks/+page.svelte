@@ -31,7 +31,7 @@
 	<div class="cards">
 		{#each data.checks as c (c.bug.id)}
 			{@const below = lower(c.bug.severity)}
-			<FixCard row={c} me={data.me.id} staff={data.staffIds}>
+			<FixCard row={c} me={data.me.id} admin={data.me.role === 'admin'} staff={data.staffIds}>
 				{#snippet tags()}
 					<Stamp text={c.bug.severity} tone={sevTone[c.bug.severity]} />
 					<Stamp {...bugStamp[c.bug.status]} />

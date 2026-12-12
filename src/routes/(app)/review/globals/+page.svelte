@@ -28,7 +28,7 @@
 {:else}
 	<div class="cards">
 		{#each data.fixes as d (d.bug.id)}
-			<FixCard row={d} me={data.me.id} staff={data.staffIds}>
+			<FixCard row={d} me={data.me.id} admin={data.me.role === 'admin'} staff={data.staffIds}>
 				{#snippet tags()}
 					<Stamp text={d.bug.severity} tone={sevTone[d.bug.severity]} />
 					{#if d.onFork}<Stamp text="PR on their fork" tone="plain" />{/if}
