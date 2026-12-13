@@ -423,6 +423,7 @@ export const quests = pgTable('quests', {
 	description: text('description').notNull().default(''),
 	active: boolean('active').notNull().default(true),
 	sort: integer('sort').notNull().default(0),
+	closesAt: ts('closes_at'),
 	createdAt: created()
 });
 

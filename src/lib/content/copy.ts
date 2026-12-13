@@ -61,8 +61,10 @@ export const rules = {
 			items: [
 				'You can pick at most one quest when you ship. A reviewer approves or rejects it along with your project.',
 				'An approved quest unlocks its shop item for you for good, though the item still costs acorns.',
-				'Build with a friend: both of you ship the same project from your own accounts with your own hours, pick this quest, and say who you built it with in the description. Unlocks the Snacks grant ($10, 44 acorns).',
-				'Phone app: build an Android or iOS app people can install, as an APK or on an app store. Unlocks the Phone grant ($100, 430 acorns).'
+				'Early bird: ship your project by the end of Dec 31 ET. Unlocks Coffee & energy drinks to stay focused early!',
+				'Build with a friend: both of you ship the same project from your own accounts with your own hours, pick this quest, Unlocks the Snacks grant.',
+				'Phone app: build an Android or iOS app people can install, as an APK or on an app store. Unlocks the Phone grant',
+				"Make a game: build a game people can play, Then you can buy other people's games or art assets to continue working on your game!"
 			]
 		},
 		{

@@ -67,7 +67,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		kairos: ks.state,
 		building,
 		hoursFrom: from,
-		quests: await activeQuests(),
+		quests: await activeQuests(row.ship?.id ?? null),
 		picks: row.ship ? await shipQuests(row.ship.id) : [],
 		closesAt: building ? (again ? round!.scoringEndsAt : round!.breakStartsAt) : undefined,
 		taken: others.flatMap((s) => s.hackatimeProjects)

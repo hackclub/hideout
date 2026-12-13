@@ -1,11 +1,22 @@
-import { and, asc, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, notInArray, or } from 'drizzle-orm';
 import { db, schema, type Tx } from '../db/index.js';
+import { now } from '../clock.js';
 
-export function activeQuests() {
+function openFor(shipId: number | null) {
+	const open = or(isNull(schema.quests.closesAt), gt(schema.quests.closesAt, now()));
+	if (shipId === null) return open;
+	const picked = db
+		.select({ id: schema.questEntries.questId })
+		.from(schema.questEntries)
+		.where(eq(schema.questEntries.shipId, shipId));
+	return or(open, inArray(schema.quests.id, picked));
+}
+
+export function activeQuests(shipId: number | null = null) {
 	return db
 		.select()
 		.from(schema.quests)
-		.where(eq(schema.quests.active, true))
+		.where(and(eq(schema.quests.active, true), openFor(shipId)))
 		.orderBy(asc(schema.quests.sort), asc(schema.quests.id));
 }
 
@@ -52,7 +63,13 @@ export async function syncQuestPicks(tx: Tx, shipId: number, userId: number, pic
 				await tx
 					.select({ id: schema.quests.id })
 					.from(schema.quests)
-					.where(and(eq(schema.quests.active, true), inArray(schema.quests.id, picked)))
+					.where(
+						and(
+							eq(schema.quests.active, true),
+							inArray(schema.quests.id, picked),
+							openFor(shipId)
+						)
+					)
 			).map((q) => q.id)
 		: [];
 	await tx
