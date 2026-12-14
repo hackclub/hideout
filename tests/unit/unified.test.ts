@@ -281,22 +281,17 @@ describe('unified fields for shipped fixes', () => {
 		expect(unifiedFixWarnings(bare)).toEqual(['No technical features.']);
 	});
 
-	it('describes a global target without a ship page or frozen commit', () => {
-		const text = more(
-			fixInput({
-				target: {
-					shipId: null,
-					name: 'Hideout',
-					repoUrl: 'https://github.com/hackclub/hideout',
-					commitSha: null
-				}
-			})
+	it('sends only the notes and the fix PRs as extra justification', () => {
+		expect(more(fixInput())).toBe(
+			[
+				'Tested the demo, both fixes are in.',
+				'',
+				'PRs:',
+				'- https://github.com/noahdev/pocket-forge/pull/3 (merged)',
+				'- https://github.com/noahdev/pocket-forge/pull/5 (accepted)'
+			].join('\n')
 		);
-		expect(text).toContain(
-			'Target: Hideout, an open source project at https://github.com/hackclub/hideout'
-		);
-		expect(text).not.toContain('/review/ships/');
-		expect(text).not.toContain('frozen at');
+		expect(more(fixInput({ prs: [] }))).toBe('Tested the demo, both fixes are in.');
 	});
 
 	it('justifies the hours like a build ship', () => {
@@ -307,14 +302,6 @@ describe('unified fields for shipped fixes', () => {
 			'First time in this codebase, traced the save loader to find the crash.'
 		);
 		expect(f[J.deflation]).toBeUndefined();
-		const text = more(fixInput());
-		expect(text.startsWith('Tested the demo, both fixes are in.\n\n')).toBe(true);
-		expect(text).toContain('Claimed 4h on Hackatime, approved 4h.');
-		expect(text).toContain('Reviewed by Seba on 2026-11-20.');
-		expect(text).toContain('https://hideout.hackclub.com/review/ships/9');
-		expect(text).toContain('https://github.com/noahdev/pocket-forge/tree/def5678');
-		expect(text).toContain('Fork with the fixes: https://github.com/mayabuilds/pocket-forge');
-		expect(text).toContain('- https://github.com/noahdev/pocket-forge/pull/3 (merged)');
 		expect(unifiedFixWarnings(fixInput())).toEqual([]);
 	});
 

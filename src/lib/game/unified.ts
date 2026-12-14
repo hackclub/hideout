@@ -173,7 +173,7 @@ export type UnifiedFixInput = {
 };
 
 export function unifiedFixFields(input: UnifiedFixInput): Record<string, unknown> {
-	const { appUrl, fix, qi, target, prs, user, season, round, reviewer } = input;
+	const { appUrl, fix, qi, prs, user, round } = input;
 	return {
 		hideout_ship_id: `fix-${fix.assignmentId}`,
 		...userFields(user),
@@ -192,23 +192,7 @@ export function unifiedFixFields(input: UnifiedFixInput): Record<string, unknown
 		),
 		'Justification - Additional Justification': paragraphs(
 			qi?.notes || fix.reviewNote,
-			[
-				`Hideout ${season.name}, round ${round.number}, break week. Claimed ${fix.claimedHours}h on Hackatime, approved ${fix.approvedHours}h. One Hackatime project for this target's fork only.`,
-				`Reviewed by ${reviewer?.name ?? 'unknown'}${fix.reviewedAt ? ` on ${day(fix.reviewedAt)}` : ''}.`,
-				target.commitSha
-					? `Target: ${target.name}, frozen at ${target.repoUrl}/tree/${target.commitSha}`
-					: `Target: ${target.name}, an open source project at ${target.repoUrl}`,
-				target.shipId && `Target review page: ${appUrl}/review/ships/${target.shipId}`,
-				`Fork with the fixes: ${fix.forkUrl}`,
-				`Live demo of the fork: ${fix.demoUrl}`,
-				'Fix PRs to the target repo:',
-				...prs.map((p) => `- ${p.url} (${p.status})`),
-				target.shipId
-					? "These hours are the raccoon's own time on the fork. The target's build hours are on the builder's own row, so nothing is counted twice."
-					: "These hours are the raccoon's own time on the fork. The target isn't a Hideout ship, so it has no build hours here."
-			]
-				.filter(Boolean)
-				.join('\n')
+			prs.length > 0 && ['PRs:', ...prs.map((p) => `- ${p.url} (${p.status})`)].join('\n')
 		),
 		'Optional - Override Age Justification': ageNote(
 			user.birthday,
