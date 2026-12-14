@@ -18,7 +18,7 @@ export const faq: { q: string; a: string }[] = [
 	},
 	{
 		q: 'How many hours do I need?',
-		a: 'Ship as many projects as you want, as long as each has at least 6 hours on Hackatime. You also need to pick the project in Kairos (kairos.hackclub.com) to ship. Hours count from the start of the season (Nov 24).'
+		a: 'Ship as many projects as you want, as long as each has at least 4 hours on Hackatime. You also need to pick the project in Kairos (kairos.hackclub.com) to ship. Hours count from the start of the season (Nov 24).'
 	},
 	{
 		q: 'How do I find bugs?',
@@ -49,7 +49,7 @@ export const rules = {
 		{
 			title: 'Shipping',
 			items: [
-				'Ship as many projects as you want. Each needs at least 6 hours on Hackatime, and you also need to pick the project in Kairos (kairos.hackclub.com) to ship.',
+				'Ship as many projects as you want. Each needs at least 4 hours on Hackatime, and you also need to pick the project in Kairos (kairos.hackclub.com) to ship.',
 				'Hours count from the start of the season (Nov 24).',
 				'To ship, add a public GitHub repo, a working demo link, 2 screenshots, and a README that explains what it does and how to run it.',
 				'Shipping freezes your project at that commit. You can only edit it again if a reviewer asks for changes.',

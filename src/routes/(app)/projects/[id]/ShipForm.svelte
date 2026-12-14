@@ -223,7 +223,7 @@
 				Hackatime projects
 				<span class="hint">
 					{building
-						? `Pick the ones you used (6h+ needed). Hours count from ${hoursFrom ? when(hoursFrom) : 'the season start (Nov 24)'}.`
+						? `Pick the ones you used (4h+ needed). Hours count from ${hoursFrom ? when(hoursFrom) : 'the season start (Nov 24)'}.`
 						: 'Pick the ones you used. Hours count from the season start (Nov 24).'}
 				</span>
 			</legend>

@@ -10,7 +10,7 @@
 		{
 			title: 'Build',
 			when: 'Dec 8 to the end of Mon Jan 11 (ET)',
-			text: 'Build any coding project (at least 6 hours) and ship it. Every approved hour gets you 15 acorns right away for the shop, plus 5 acorns go into the bonus pool.'
+			text: 'Build any coding project (at least 4 hours) and ship it. Every approved hour gets you 15 acorns right away for the shop, plus 5 acorns go into the bonus pool.'
 		},
 		{
 			title: 'Break week',

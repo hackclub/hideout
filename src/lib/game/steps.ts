@@ -91,7 +91,7 @@ export function nextSteps(s: StepInput): Step[] {
 				steps.push({
 					key: 'ship',
 					title: 'Build something and ship it',
-					help: 'Make a project with at least 6 hours on Hackatime and ship it before the build round ends. Raccoons will try to break it in break week.',
+					help: 'Make a project with at least 4 hours on Hackatime and ship it before the build round ends. Raccoons will try to break it in break week.',
 					action: { label: 'Go to projects', href: '/projects' }
 				});
 			break;

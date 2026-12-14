@@ -115,7 +115,7 @@ export const DEFAULT_SEASON_CONFIG: SeasonConfig = {
 	maxPairPrsPerRound: 3,
 	unbreakableMultiplier: 1.5,
 	checkRates: [0.1, 0.3, 1],
-	shipMinHours: [6],
+	shipMinHours: [4],
 	globalMultiplier: 0.8,
 	globalMinStars: 300,
 	globalPointsCap: 100

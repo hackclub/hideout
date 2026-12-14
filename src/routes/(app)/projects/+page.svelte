@@ -14,7 +14,7 @@
 <header class="page-head">
 	<h1>Projects</h1>
 	<p>
-		Start a project any time, then ship it once you have at least 6 hours on Hackatime. Add a README
+		Start a project any time, then ship it once you have at least 4 hours on Hackatime. Add a README
 		explaining what it does and how to run it for break week.
 	</p>
 </header>
