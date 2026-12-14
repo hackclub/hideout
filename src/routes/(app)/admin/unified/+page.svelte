@@ -12,8 +12,6 @@
 	let { data, form }: PageProps = $props();
 
 	const tone = { waiting: 'warn', queued: 'info', sent: 'ok', error: 'bad' } as const;
-	const shots = (v: unknown) =>
-		Array.isArray(v) ? v.map((x: { url?: string }) => x?.url).filter((u) => !!u) : [];
 	const tally = $derived({
 		waiting: data.rows.filter((r) => r.o.state === 'waiting').length,
 		queued: data.rows.filter((r) => r.o.state === 'queued').length,
@@ -27,7 +25,7 @@
 <PageHead title="Airtable">
 	Every approved ship, and every approved set of break-week fixes, lands here waiting. Nothing goes
 	to Airtable until you send it. The timer sends queued ones every minute and failures stay here.
-	Open a row to see every field it will send.
+	Open a row to check and edit every field before it goes.
 	{#snippet actions()}
 		{#if tally.waiting}
 			<form method="POST" action="?/queue" use:enhance>
@@ -63,13 +61,13 @@
 			<thead>
 				<tr>
 					<th>#</th><th>Project</th><th>Maker</th><th class="n">Hours</th><th>State</th><th>
-						Error
+						Check
 					</th><th>Sent</th><th></th>
 				</tr>
 			</thead>
 			<tbody>
 				{#each data.rows as r (r.o.id)}
-					<tr class:open-row={r.o.state !== 'sent'}>
+					<tr>
 						<td>{r.o.id}</td>
 						<td>
 							{#if r.fix}<span class="muted">Fixes for</span>{/if}
@@ -81,56 +79,48 @@
 							<span class="muted">R{r.round.number}</span>
 						</td>
 						<td><a href="/admin/users/{r.user.id}">{r.user.name}</a></td>
-						<td class="n">{hrs(r.fix ? r.fix.approvedHours : r.ship?.approvedHours)}</td>
+						<td class="n">
+							{hrs(r.check ? r.check.hours : r.fix ? r.fix.approvedHours : r.ship?.approvedHours)}
+						</td>
 						<td>
 							<Stamp text={r.o.state} tone={tone[r.o.state as keyof typeof tone] ?? 'plain'} />
 						</td>
-						<td class="err">{r.o.error ?? ''}</td>
+						<td>
+							<div class="checks">
+								{#if r.o.error}<span class="tag bad" title={r.o.error}>Airtable said no</span>{/if}
+								{#if r.o.state !== 'sent' && !r.check}
+									<span class="tag bad">Ship or target is gone</span>
+								{:else if r.check}
+									{#if r.check.warnings}<span class="tag warn">
+											{r.check.warnings} to check
+										</span>{/if}
+									{#if r.check.edited}<span class="tag info">{r.check.edited} edited</span>{/if}
+									{#if !r.check.warnings && !r.check.edited && !r.o.error}
+										<span class="tag ok">Looks good</span>
+									{/if}
+								{/if}
+							</div>
+						</td>
 						<td class="nowrap">{r.o.sentAt ? et(r.o.sentAt).replace(' ET', '') : '-'}</td>
 						<td>
-							{#if r.o.state === 'waiting'}
-								<form method="POST" action="?/queue" use:enhance>
-									<input type="hidden" name="id" value={r.o.id} />
-									<button class="btn small">Send</button>
-								</form>
-							{:else if r.o.state === 'error'}
-								<form method="POST" action="?/retry" use:enhance>
-									<input type="hidden" name="id" value={r.o.id} />
-									<button class="btn small ghost">Retry</button>
-								</form>
-							{/if}
+							<div class="row-actions">
+								{#if r.o.state !== 'sent'}
+									<a class="btn small ghost" href="/admin/unified/{r.o.id}">Open</a>
+								{/if}
+								{#if r.o.state === 'waiting'}
+									<form method="POST" action="?/queue" use:enhance>
+										<input type="hidden" name="id" value={r.o.id} />
+										<button class="btn small">Send</button>
+									</form>
+								{:else if r.o.state === 'error'}
+									<form method="POST" action="?/retry" use:enhance>
+										<input type="hidden" name="id" value={r.o.id} />
+										<button class="btn small ghost">Retry</button>
+									</form>
+								{/if}
+							</div>
 						</td>
 					</tr>
-					{#if r.o.state !== 'sent'}
-						<tr class="preview">
-							<td colspan="8">
-								{#if !r.preview}
-									<span class="tag bad">
-										The ship or target for this row is gone, so it can't be sent.
-									</span>
-								{:else}
-									{#each r.preview.warnings as w (w)}<span class="tag warn">{w}</span>{/each}
-									<details>
-										<summary>
-											What gets sent ({Object.keys(r.preview.fields).length} fields)
-										</summary>
-										<dl class="fields">
-											{#each Object.entries(r.preview.fields) as [k, v] (k)}
-												<dt>{k}</dt>
-												<dd>
-													{#if k === 'Screenshot'}
-														{#each shots(v) as u (u)}<a href={u}><img src={u} alt="" /></a>{/each}
-													{:else}
-														{String(v)}
-													{/if}
-												</dd>
-											{/each}
-										</dl>
-									</details>
-								{/if}
-							</td>
-						</tr>
-					{/if}
 				{/each}
 			</tbody>
 		</Table>
@@ -138,47 +128,10 @@
 {/if}
 
 <style>
-	.open-row :global(td) {
-		border-bottom: 0;
-	}
-	.preview td {
-		padding-top: 0;
-	}
-	.preview .tag {
-		margin: 0 var(--s-1) var(--s-1) 0;
-	}
-	.fields {
-		display: grid;
-		grid-template-columns: minmax(140px, 260px) 1fr;
-		gap: var(--s-1) var(--s-3);
-		margin: var(--s-2) 0;
-	}
-	.fields dt {
-		color: var(--muted);
-		font-family: var(--font-mono);
-		overflow-wrap: anywhere;
-	}
-	.fields dd {
-		margin: 0;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-	.fields img {
-		max-height: 120px;
-		max-width: 100%;
-		margin-right: var(--s-2);
-		border: 1px solid var(--line);
-		border-radius: var(--r-1);
-	}
-	@media (max-width: 640px) {
-		.fields {
-			grid-template-columns: 1fr;
-		}
-	}
-	.err {
-		max-width: 340px;
-		color: var(--bad-ink);
-		font-family: var(--font-mono);
-		overflow-wrap: anywhere;
+	.checks,
+	.row-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-2);
 	}
 </style>

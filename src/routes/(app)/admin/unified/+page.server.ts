@@ -1,6 +1,7 @@
 import { requireAdmin } from '#lib/server/guards.js';
 import { queueUnified, retryUnified, unifiedRows } from '#lib/server/game/admin.js';
 import { flushUnified, outboxPreview } from '#lib/server/game/unified.js';
+import { HOURS_FIELD } from '#lib/game/unified.js';
 import { logAudit } from '#lib/server/audit.js';
 import { attempt, num } from '#lib/server/actions.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -11,11 +12,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		rows: await Promise.all(
 			rows.map(async (r) => {
-				if (r.o.state === 'sent') return { ...r, preview: null };
+				if (r.o.state === 'sent') return { ...r, check: null };
 				const p = await outboxPreview(r.o);
-				// Round-tripped through JSON so it's exactly the body Airtable gets.
-				const fields: Record<string, unknown> = p ? JSON.parse(JSON.stringify(p.fields)) : {};
-				return { ...r, preview: p && { fields, warnings: p.warnings } };
+				return {
+					...r,
+					check: p && {
+						warnings: p.warnings.length,
+						edited: Object.keys(r.o.overrides ?? {}).length,
+						hours: Number(p.fields[HOURS_FIELD])
+					}
+				};
 			})
 		)
 	};

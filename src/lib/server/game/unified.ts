@@ -7,9 +7,12 @@ import { sendToUnified } from '../services/unified.js';
 import { fixWindowStart } from '../../game/phase.js';
 import {
 	unifiedFields,
+	overrideWarnings,
 	unifiedFixFields,
 	unifiedFixWarnings,
 	unifiedWarnings,
+	withOverrides,
+	type Overrides,
 	type UnifiedFixInput,
 	type UnifiedInput
 } from '../../game/unified.js';
@@ -40,7 +43,22 @@ export async function flushUnified(limit = 20) {
 }
 
 // Exactly what flushUnified sends for an outbox row, plus what looks off about it.
-export async function outboxPreview(o: { shipId: number | null; assignmentId: number | null }) {
+export async function outboxPreview(o: {
+	shipId: number | null;
+	assignmentId: number | null;
+	overrides?: Overrides | null;
+}) {
+	const base = await baseFields(o);
+	if (!base) return null;
+	const fields = withOverrides(base.fields, o.overrides);
+	return {
+		computed: base.fields,
+		fields,
+		warnings: [...base.warnings, ...overrideWarnings(base.fields, fields)]
+	};
+}
+
+async function baseFields(o: { shipId: number | null; assignmentId: number | null }) {
 	if (o.assignmentId) {
 		const input = await fixInput(o.assignmentId);
 		return input && { fields: unifiedFixFields(input), warnings: unifiedFixWarnings(input) };

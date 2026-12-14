@@ -544,6 +544,7 @@ export const unifiedOutbox = pgTable('unified_outbox', {
 		.references(() => assignments.id),
 	state: text('state').notNull().default('queued'),
 	error: text('error'),
+	overrides: jsonb('overrides').$type<Record<string, unknown>>(),
 	sentAt: ts('sent_at'),
 	createdAt: created()
 });

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+	HOURS_FIELD,
+	fieldText,
+	overrideWarnings,
+	overridesFrom,
+	withOverrides,
 	unifiedFields,
 	unifiedFixFields,
 	unifiedFixWarnings,
@@ -332,5 +337,87 @@ describe('unified fields for shipped fixes', () => {
 			'Deflated from 4 hours to 2.5 hours. Half of it was setting up the deploy.'
 		);
 		expect(f['Optional - Override Hours Spent']).toBe(2.5);
+	});
+});
+
+describe('editing a row before it goes to Airtable', () => {
+	const computed = () => unifiedFields(input());
+	const texts = (f: Record<string, unknown>) =>
+		Object.fromEntries(Object.keys(f).map((k) => [k, fieldText(k, f[k])]));
+
+	it('saves nothing when every field is left as it was', () => {
+		const f = computed();
+		expect(overridesFrom(f, texts(f))).toEqual({ overrides: {} });
+	});
+
+	it('ignores line ending and edge whitespace changes from the textarea', () => {
+		const f = computed();
+		const t = texts(f);
+		t[J.more] = `  ${t[J.more].replace(/\n/g, '\r\n')}\r\n`;
+		expect(overridesFrom(f, t)).toEqual({ overrides: {} });
+	});
+
+	it('keeps only the changed fields and sends them in place of the originals', () => {
+		const f = computed();
+		const result = overridesFrom(f, { ...texts(f), [J.features]: 'Offline sync with CRDTs.' });
+		expect(result).toEqual({ overrides: { [J.features]: 'Offline sync with CRDTs.' } });
+		const sent = withOverrides(f, 'overrides' in result ? result.overrides : {});
+		expect(sent[J.features]).toBe('Offline sync with CRDTs.');
+		expect(sent['Code URL']).toBe(f['Code URL']);
+	});
+
+	it('fills a field Hideout left empty', () => {
+		const f = computed();
+		const key = 'Optional - Override Age Justification';
+		expect(f[key]).toBeUndefined();
+		expect(overridesFrom(f, { ...texts(f), [key]: 'Was 18 at the time.' })).toEqual({
+			overrides: { [key]: 'Was 18 at the time.' }
+		});
+	});
+
+	it('drops a field that was cleared', () => {
+		const f = computed();
+		const result = overridesFrom(f, { ...texts(f), 'GitHub Username': ' ' });
+		expect(result).toEqual({ overrides: { 'GitHub Username': null } });
+		const sent = withOverrides(f, { 'GitHub Username': null });
+		expect('GitHub Username' in sent).toBe(false);
+	});
+
+	it('turns hours into a number and refuses anything else', () => {
+		const f = computed();
+		expect(overridesFrom(f, { ...texts(f), [HOURS_FIELD]: '10' })).toEqual({
+			overrides: { [HOURS_FIELD]: 10 }
+		});
+		expect(overridesFrom(f, { ...texts(f), [HOURS_FIELD]: '12.50' })).toEqual({ overrides: {} });
+		for (const bad of ['', 'ten', '-1'])
+			expect(overridesFrom(f, { ...texts(f), [HOURS_FIELD]: bad })).toHaveProperty('error');
+	});
+
+	it('warns when the hours no longer match what Hideout approved', () => {
+		const f = computed();
+		expect(overrideWarnings(f, f)).toEqual([]);
+		const sent = withOverrides(f, { [HOURS_FIELD]: 10 });
+		expect(overrideWarnings(f, sent)[0]).toContain('changed here to 10h');
+	});
+
+	it('edits screenshots as one link per line', () => {
+		const f = computed();
+		expect(fieldText('Screenshot', f.Screenshot)).toBe(
+			'https://hideout.hackclub.com/uploads/shot.png\nhttps://cdn.example.com/b.webp'
+		);
+		expect(
+			overridesFrom(f, { ...texts(f), Screenshot: 'https://cdn.example.com/b.webp\n\n' })
+		).toEqual({ overrides: { Screenshot: [{ url: 'https://cdn.example.com/b.webp' }] } });
+		expect(overridesFrom(f, { ...texts(f), Screenshot: 'shot.png' })).toHaveProperty('error');
+	});
+
+	it('never lets the Airtable key or unknown fields change', () => {
+		const f = computed();
+		expect(overridesFrom(f, { ...texts(f), hideout_ship_id: '99', Bogus: 'x' })).toEqual({
+			overrides: {}
+		});
+		const sent = withOverrides(f, { hideout_ship_id: '99', Bogus: 'x' });
+		expect(sent.hideout_ship_id).toBe('42');
+		expect('Bogus' in sent).toBe(false);
 	});
 });

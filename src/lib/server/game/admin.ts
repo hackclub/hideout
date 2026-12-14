@@ -41,6 +41,8 @@ import {
 	type ProjectInput
 } from './ships.js';
 import { reviewUnmerged } from './bugs.js';
+import { outboxPreview } from './unified.js';
+import { overridesFrom } from '../../game/unified.js';
 import { refreshClaimed } from './hours.js';
 import { suggestVerdict, voidUser } from './rounds.js';
 import type { SessionUser } from '../session.js';
@@ -1248,7 +1250,7 @@ export async function auditLog(filter: {
 	};
 }
 
-export async function unifiedRows() {
+export async function unifiedRows(id?: number) {
 	const rows = await db
 		.select({
 			o: schema.unifiedOutbox,
@@ -1279,9 +1281,33 @@ export async function unifiedRows() {
 			schema.rounds,
 			sql`${schema.rounds.id} = coalesce(${schema.assignments.roundId}, ${schema.ships.roundId})`
 		)
+		.where(id ? eq(schema.unifiedOutbox.id, id) : undefined)
 		.orderBy(desc(schema.unifiedOutbox.id))
 		.limit(300);
 	return rows;
+}
+
+export async function editUnified(
+	admin: SessionUser,
+	id: number,
+	texts: Record<string, string | undefined>
+) {
+	const [o] = await db.select().from(schema.unifiedOutbox).where(eq(schema.unifiedOutbox.id, id));
+	if (!o) throw new GameError('That row is gone.');
+	if (o.state === 'sent') throw new GameError("That one was already sent, so it can't be changed.");
+	const p = await outboxPreview(o);
+	if (!p) throw new GameError("The ship or target for this row is gone, so it can't be sent.");
+	const result = overridesFrom(p.computed, texts);
+	if ('error' in result) throw new GameError(result.error);
+	const keys = Object.keys(result.overrides);
+	const done = await db
+		.update(schema.unifiedOutbox)
+		.set({ overrides: keys.length ? result.overrides : null })
+		.where(and(eq(schema.unifiedOutbox.id, id), ne(schema.unifiedOutbox.state, 'sent')))
+		.returning({ id: schema.unifiedOutbox.id });
+	if (!done.length)
+		throw new GameError('It got sent while you were editing, so nothing was saved.');
+	await logAudit(admin.id, 'unified.edit', { type: 'unified', id }, { fields: keys });
 }
 
 export async function retryUnified(admin: SessionUser, id: number | null) {

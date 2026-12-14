@@ -262,3 +262,76 @@ export function unifiedFixWarnings({ fix, qi, prs, user, round }: UnifiedFixInpu
 			'Deflated with no reason.'
 	]);
 }
+
+// Airtable upserts on this, so it can never be edited.
+export const UNIFIED_KEY = 'hideout_ship_id';
+export const HOURS_FIELD = 'Optional - Override Hours Spent';
+
+export type Overrides = Record<string, unknown>;
+
+export function fieldText(key: string, v: unknown): string {
+	if (v === undefined || v === null) return '';
+	if (key === 'Screenshot')
+		return Array.isArray(v) ? v.map((x: { url?: string }) => x?.url ?? '').join('\n') : '';
+	return String(v).replace(/\r\n?/g, '\n');
+}
+
+function fieldValue(key: string, text: string): unknown {
+	const t = text.replace(/\r\n?/g, '\n').trim();
+	if (!t) return null;
+	if (key === 'Screenshot')
+		return t
+			.split('\n')
+			.map((l) => l.trim())
+			.filter(Boolean)
+			.map((url) => ({ url }));
+	if (key === HOURS_FIELD) return Number(t);
+	return t;
+}
+
+// Only fields that differ from what Hideout would send become overrides. null means send nothing.
+export function overridesFrom(
+	computed: Record<string, unknown>,
+	texts: Record<string, string | undefined>
+): { overrides: Overrides } | { error: string } {
+	const overrides: Overrides = {};
+	for (const key of Object.keys(computed)) {
+		const text = texts[key];
+		if (key === UNIFIED_KEY || text === undefined) continue;
+		const value = fieldValue(key, text);
+		if (key === HOURS_FIELD && (typeof value !== 'number' || !Number.isFinite(value) || value < 0))
+			return { error: 'Hours have to be a number, 0 or more.' };
+		if (
+			key === 'Screenshot' &&
+			Array.isArray(value) &&
+			value.some((s: { url: string }) => !/^https?:\/\//i.test(s.url))
+		)
+			return { error: 'Screenshot links have to start with https://' };
+		if (JSON.stringify(value) !== JSON.stringify(fieldValue(key, fieldText(key, computed[key]))))
+			overrides[key] = value;
+	}
+	return { overrides };
+}
+
+export function withOverrides(computed: Record<string, unknown>, overrides?: Overrides | null) {
+	const out = { ...computed };
+	for (const [key, value] of Object.entries(overrides ?? {})) {
+		if (key === UNIFIED_KEY || !(key in computed)) continue;
+		if (value === null) delete out[key];
+		else out[key] = value;
+	}
+	return out;
+}
+
+export function overrideWarnings(
+	computed: Record<string, unknown>,
+	fields: Record<string, unknown>
+) {
+	const was = computed[HOURS_FIELD];
+	const now = fields[HOURS_FIELD];
+	return was === now
+		? []
+		: [
+				`Hours were changed here to ${now}h. Hideout approved ${was}h, and acorns and points still use that.`
+			];
+}

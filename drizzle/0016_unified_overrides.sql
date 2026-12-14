@@ -1,0 +1,1 @@
+ALTER TABLE "unified_outbox" ADD COLUMN "overrides" jsonb;
