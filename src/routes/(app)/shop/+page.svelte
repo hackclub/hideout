@@ -34,22 +34,30 @@
 		return sorts.some((s) => s.key === raw) ? raw! : 'category';
 	});
 
+	const afford = $derived(page.url.searchParams.get('afford') === '1');
+	const canGet = (item: Item) =>
+		item.unlocked && item.stock !== 0 && item.price <= data.wallet.acorns;
+
 	const sections = $derived.by(() => {
-		const list = data.items.filter((i) => cat === 'all' || groupOf(i) === cat);
+		const list = data.items.filter(
+			(i) => (cat === 'all' || groupOf(i) === cat) && (!afford || canGet(i))
+		);
 		if (sort === 'low') list.sort((a, b) => a.price - b.price);
 		if (sort === 'high') list.sort((a, b) => b.price - a.price);
-		if (sort !== 'category') return [{ key: 'all', label: null, items: list }];
+		if (sort !== 'category') return list.length ? [{ key: 'all', label: null, items: list }] : [];
 		return present
 			.map((g) => ({ ...g, items: list.filter((i) => groupOf(i) === g.key) }))
 			.filter((s) => s.items.length > 0);
 	});
 
-	function query(next: { cat?: string; sort?: string }) {
+	function query(next: { cat?: string; sort?: string; afford?: boolean }) {
 		const c = next.cat ?? cat;
 		const s = next.sort ?? sort;
+		const a = next.afford ?? afford;
 		const params = new URLSearchParams();
 		if (c !== 'all') params.set('cat', c);
 		if (s !== 'category') params.set('sort', s);
+		if (a) params.set('afford', '1');
 		const q = params.toString();
 		return q ? `?${q}` : page.url.pathname;
 	}
@@ -85,20 +93,43 @@
 			</a>
 		{/each}
 	</nav>
-	<nav class="tabs" aria-label="Sort">
-		<span class="label">Sort</span>
-		{#each sorts as s (s.key)}
+	<div class="right">
+		<nav class="tabs" aria-label="Filter by price">
 			<a
-				href={query({ sort: s.key })}
-				aria-current={sort === s.key ? 'page' : undefined}
+				href={query({ afford: !afford })}
+				aria-current={afford ? 'page' : undefined}
 				data-sveltekit-reset="false"
 				data-sveltekit-replacestate
 			>
-				{s.label}
+				{#if afford}<Icon name="check" size={16} />{/if}
+				Can afford
 			</a>
-		{/each}
-	</nav>
+		</nav>
+		<nav class="tabs" aria-label="Sort">
+			<span class="label">Sort</span>
+			{#each sorts as s (s.key)}
+				<a
+					href={query({ sort: s.key })}
+					aria-current={sort === s.key ? 'page' : undefined}
+					data-sveltekit-reset="false"
+					data-sveltekit-replacestate
+				>
+					{s.label}
+				</a>
+			{/each}
+		</nav>
+	</div>
 </div>
+
+{#if sections.length === 0}
+	<p class="muted">
+		{#if afford}
+			Nothing here fits your {acorns(data.wallet.acorns)} acorns yet.
+		{:else}
+			Nothing here yet.
+		{/if}
+	</p>
+{/if}
 
 {#each sections as section (section.key)}
 	<section class="group">
@@ -178,7 +209,16 @@
 		background: color-mix(in srgb, var(--text) 8%, transparent);
 		border-radius: var(--r-1);
 	}
+	.right {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		max-width: 100%;
+	}
 	.tabs a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
 		padding: var(--s-2) var(--s-4);
 		border-radius: var(--r-1);
 		font: 700 var(--fs-2) / 1.2 var(--font-display);
