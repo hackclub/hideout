@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Acorn from '#lib/ui/Acorn.svelte';
 	import GrantCard from '#lib/ui/GrantCard.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -6,6 +7,52 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	type Item = (typeof data.items)[number];
+
+	const groups = [
+		{ key: 'quest', label: 'Quest rewards' },
+		{ key: 'grant', label: 'Grants' },
+		{ key: 'physical', label: 'Gear' },
+		{ key: 'digital', label: 'Digital' }
+	];
+	const sorts = [
+		{ key: 'category', label: 'Category' },
+		{ key: 'low', label: 'Lowest price' },
+		{ key: 'high', label: 'Highest price' }
+	];
+
+	const groupOf = (item: Item) => (item.questId !== null ? 'quest' : item.category);
+
+	const present = $derived(groups.filter((g) => data.items.some((i) => groupOf(i) === g.key)));
+	const cat = $derived.by(() => {
+		const raw = page.url.searchParams.get('cat');
+		return present.some((g) => g.key === raw) ? raw! : 'all';
+	});
+	const sort = $derived.by(() => {
+		const raw = page.url.searchParams.get('sort');
+		return sorts.some((s) => s.key === raw) ? raw! : 'category';
+	});
+
+	const sections = $derived.by(() => {
+		const list = data.items.filter((i) => cat === 'all' || groupOf(i) === cat);
+		if (sort === 'low') list.sort((a, b) => a.price - b.price);
+		if (sort === 'high') list.sort((a, b) => b.price - a.price);
+		if (sort !== 'category') return [{ key: 'all', label: null, items: list }];
+		return present
+			.map((g) => ({ ...g, items: list.filter((i) => groupOf(i) === g.key) }))
+			.filter((s) => s.items.length > 0);
+	});
+
+	function query(next: { cat?: string; sort?: string }) {
+		const c = next.cat ?? cat;
+		const s = next.sort ?? sort;
+		const params = new URLSearchParams();
+		if (c !== 'all') params.set('cat', c);
+		if (s !== 'category') params.set('sort', s);
+		const q = params.toString();
+		return q ? `?${q}` : page.url.pathname;
+	}
 </script>
 
 <svelte:head><title>Shop · Hideout</title></svelte:head>
@@ -13,62 +60,159 @@
 <header class="page-head">
 	<h1>Shop</h1>
 	<p>
-		Trade your acorns for grants and gear (1 acorn = $0.25). <a href="/shop/orders">Your orders</a>
+		Trade your acorns for grants and gear. <a href="/shop/orders">Your orders</a>
 	</p>
 </header>
 
-<ul class="grid items">
-	{#each data.items as item (item.id)}
-		{@const short = item.price - data.wallet.acorns}
-		<li>
-			<a class="card item" href="/shop/{item.id}">
-				<span class="plate">
-					{#if item.category === 'grant'}
-						<GrantCard
-							name={item.name}
-							cents={item.valueCents}
-							image={item.imageUrl}
-							logos={item.logos}
-						/>
-					{:else if item.imageUrl}<img src={item.imageUrl} alt="" />{/if}
-				</span>
-				<div class="body">
-					<h2>{item.name}</h2>
-					<p class="blurb">{item.blurb}</p>
-					{#if item.quest}
-						<p class="lock" class:open={item.unlocked}>
-							<Icon name={item.unlocked ? 'check' : 'lock'} size={16} />
-							<span>
-								{#if item.unlocked}
-									Unlocked
-								{:else}
-									Complete the <b>{item.quest.title}</b> quest to unlock this.
-									{#if item.quest.description}
-										<span class="muted">{item.quest.description}</span>
-									{/if}
-								{/if}
-							</span>
-						</p>
-					{/if}
-					<p class="foot">
-						<span class="price"><Acorn size={18} /> {acorns(item.price)}</span>
-						{#if !item.unlocked}
-							<span class="chip warn">Locked</span>
-						{:else if item.stock === 0}
-							<span class="chip bad">Out of stock</span>
-						{:else if short <= 0}
-							<span class="chip ok">You can get this</span>
-						{:else}
-							<span class="need">{acorns(short)} more acorns</span>
-						{/if}
-					</p>
-				</div>
+<div class="controls">
+	<nav class="tabs" aria-label="Filter by category">
+		<a
+			href={query({ cat: 'all' })}
+			aria-current={cat === 'all' ? 'page' : undefined}
+			data-sveltekit-reset="false"
+			data-sveltekit-replacestate
+		>
+			All
+		</a>
+		{#each present as g (g.key)}
+			<a
+				href={query({ cat: g.key })}
+				aria-current={cat === g.key ? 'page' : undefined}
+				data-sveltekit-reset="false"
+				data-sveltekit-replacestate
+			>
+				{g.label}
 			</a>
-		</li>
-	{/each}
-</ul>
+		{/each}
+	</nav>
+	<nav class="tabs" aria-label="Sort">
+		<span class="label">Sort</span>
+		{#each sorts as s (s.key)}
+			<a
+				href={query({ sort: s.key })}
+				aria-current={sort === s.key ? 'page' : undefined}
+				data-sveltekit-reset="false"
+				data-sveltekit-replacestate
+			>
+				{s.label}
+			</a>
+		{/each}
+	</nav>
+</div>
+
+{#each sections as section (section.key)}
+	<section class="group">
+		{#if section.label}
+			<h2>{section.label} <span class="count">{section.items.length}</span></h2>
+		{/if}
+		<ul class="grid items">
+			{#each section.items as item (item.id)}
+				<li>{@render card(item)}</li>
+			{/each}
+		</ul>
+	</section>
+{/each}
+
+{#snippet card(item: Item)}
+	{@const short = item.price - data.wallet.acorns}
+	<a class="card item" href="/shop/{item.id}">
+		<span class="plate">
+			{#if item.category === 'grant'}
+				<GrantCard
+					name={item.name}
+					cents={item.valueCents}
+					image={item.imageUrl}
+					logos={item.logos}
+				/>
+			{:else if item.imageUrl}<img src={item.imageUrl} alt="" />{/if}
+		</span>
+		<div class="body">
+			<h3>{item.name}</h3>
+			<p class="blurb">{item.blurb}</p>
+			{#if item.quest}
+				<p class="lock" class:open={item.unlocked}>
+					<Icon name={item.unlocked ? 'check' : 'lock'} size={16} />
+					<span>
+						{#if item.unlocked}
+							Unlocked
+						{:else}
+							Complete the <b>{item.quest.title}</b> quest to unlock this.
+							{#if item.quest.description}
+								<span class="muted">{item.quest.description}</span>
+							{/if}
+						{/if}
+					</span>
+				</p>
+			{/if}
+			<p class="foot">
+				<span class="price"><Acorn size={18} /> {acorns(item.price)}</span>
+				{#if !item.unlocked}
+					<span class="chip warn">Locked</span>
+				{:else if item.stock === 0}
+					<span class="chip bad">Out of stock</span>
+				{:else if short <= 0}
+					<span class="chip ok">You can get this</span>
+				{:else}
+					<span class="need">{acorns(short)} more acorns</span>
+				{/if}
+			</p>
+		</div>
+	</a>
+{/snippet}
 
 <style>
+	.controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-bottom: var(--s-5);
+	}
+	.tabs {
+		display: inline-flex;
+		gap: var(--s-1);
+		max-width: 100%;
+		overflow-x: auto;
+		padding: var(--s-1);
+		background: color-mix(in srgb, var(--text) 8%, transparent);
+		border-radius: var(--r-1);
+	}
+	.tabs a {
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-1);
+		font: 700 var(--fs-2) / 1.2 var(--font-display);
+		color: var(--muted);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.tabs a:hover {
+		color: var(--text);
+	}
+	.tabs a[aria-current] {
+		background: var(--band);
+		color: var(--on-band);
+	}
+	.label {
+		align-self: center;
+		padding: 0 var(--s-2) 0 var(--s-3);
+		font: 700 var(--fs-2) / 1.2 var(--font-display);
+		color: var(--muted);
+	}
+	.group + .group {
+		margin-top: var(--s-6);
+	}
+	.group h2 {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-2);
+		margin: 0 0 var(--s-4);
+		font-size: var(--fs-4);
+	}
+	.count {
+		font: 600 var(--fs-1) / 1 var(--font-body);
+		color: var(--muted);
+	}
 	.items {
 		--min: 240px;
 		--gap: var(--s-5);
@@ -113,9 +257,10 @@
 		flex-direction: column;
 		padding: var(--s-4) var(--s-2) var(--s-1);
 	}
-	h2 {
+	h3 {
 		margin: 0;
 		font-size: var(--fs-3);
+		font-weight: 800;
 	}
 	.blurb {
 		margin: var(--s-1) 0 var(--s-4);

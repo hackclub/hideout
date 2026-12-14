@@ -12,7 +12,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.from(schema.items)
 		.leftJoin(schema.quests, eq(schema.quests.id, schema.items.questId))
 		.where(eq(schema.items.active, true))
-		.orderBy(asc(schema.items.sort));
+		.orderBy(asc(schema.items.sort), asc(schema.items.id));
+		
 	const unlocked = await unlockedQuestIds(locals.user!.id);
 	const items = rows.map(({ item, quest }) => ({
 		...item,
