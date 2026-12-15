@@ -29,7 +29,7 @@ async function read<T>(user: KairosUser, path: string, params: Record<string, st
 		for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 		const res = await fetch(url, {
 			headers: { authorization: `Bearer ${config.kairos.apiKey}` },
-			signal: AbortSignal.timeout(5_000)
+			signal: AbortSignal.timeout(15_000)
 		});
 		if (res.status === 404) continue;
 		if (!res.ok) throw new Error(`Kairos ${path} failed: ${res.status}`);
