@@ -412,6 +412,7 @@ export const items = pgTable('items', {
 	maxPerUser: integer('max_per_user'),
 	questId: integer('quest_id').references(() => quests.id),
 	active: boolean('active').notNull().default(true),
+	closesAt: ts('closes_at'),
 	sort: integer('sort').notNull().default(0),
 	createdAt: created()
 });

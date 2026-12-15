@@ -1,7 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
-import { placeOrder } from '#lib/server/game/shop.js';
+import { forSale, placeOrder } from '#lib/server/game/shop.js';
 import { questFor, unlockedQuestIds } from '#lib/server/game/quests.js';
 import { gameState } from '#lib/server/game/season.js';
 import { attempt, num, str } from '#lib/server/actions.js';
@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		.select()
 		.from(schema.items)
 		.where(eq(schema.items.id, Number(params.id)));
-	if (!item || !item.active) error(404, 'Not found');
+	if (!item || !forSale(item)) error(404, 'Not found');
 	const quest = await questFor(item.questId);
 	const unlocked =
 		item.questId === null || (await unlockedQuestIds(locals.user!.id)).has(item.questId);

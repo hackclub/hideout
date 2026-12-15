@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import Acorn from '#lib/ui/Acorn.svelte';
+	import Countdown from '#lib/ui/Countdown.svelte';
 	import GrantCard from '#lib/ui/GrantCard.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { acorns } from '#lib/game/labels.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const offset = $derived(new Date(data.now).getTime() - Date.now());
 
 	type Item = (typeof data.items)[number];
 
@@ -160,6 +162,11 @@
 		<div class="body">
 			<h3>{item.name}</h3>
 			<p class="blurb">{item.blurb}</p>
+			{#if item.closesAt}
+				<p class="ends">
+					<span class="chip warn">Closes in <Countdown to={item.closesAt} {offset} /></span>
+				</p>
+			{/if}
 			{#if item.quest}
 				<p class="lock" class:open={item.unlocked}>
 					<Icon name={item.unlocked ? 'check' : 'lock'} size={16} />
@@ -306,6 +313,9 @@
 		margin: var(--s-1) 0 var(--s-4);
 		font-size: var(--fs-1);
 		color: var(--muted);
+	}
+	.ends {
+		margin: 0 0 var(--s-4);
 	}
 	.lock {
 		display: flex;

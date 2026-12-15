@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Acorn from '#lib/ui/Acorn.svelte';
+	import Countdown from '#lib/ui/Countdown.svelte';
 	import GrantCard from '#lib/ui/GrantCard.svelte';
 	import Flash from '#lib/ui/Flash.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -9,6 +10,7 @@
 
 	let { data, form }: PageProps = $props();
 	const item = $derived(data.item);
+	const offset = $derived(new Date(data.now).getTime() - Date.now());
 	let qty = $state(1);
 	const total = $derived(item.price * qty);
 	const short = $derived(total - data.wallet.acorns);
@@ -48,6 +50,11 @@
 	<div>
 		<p class="blurb">{item.blurb}</p>
 		<p class="price"><Acorn size={24} /> {acorns(item.price)}</p>
+		{#if item.closesAt}
+			<p class="ends">
+				<span class="chip warn">Closes in <Countdown to={item.closesAt} {offset} /></span>
+			</p>
+		{/if}
 		<p class="muted facts">{facts.join(' · ')}</p>
 		{#if data.quest}
 			<p class="note lock">
@@ -127,6 +134,9 @@
 		gap: var(--s-2);
 		margin: var(--s-4) 0 0;
 		font: 800 var(--fs-5) / 1.2 var(--font-display);
+	}
+	.ends {
+		margin: var(--s-2) 0;
 	}
 	.facts {
 		margin: 0 0 var(--s-5);

@@ -8,6 +8,9 @@ import { GameError } from './ships.js';
 import { questFor, unlockedQuestIds } from './quests.js';
 import type { SessionUser } from '../session.js';
 
+export const forSale = (item: { active: boolean; closesAt: Date | null }) =>
+	item.active && (item.closesAt === null || item.closesAt > now());
+
 export async function placeOrder(
 	user: SessionUser,
 	itemId: number,
@@ -23,7 +26,7 @@ export async function placeOrder(
 			.from(schema.items)
 			.where(eq(schema.items.id, itemId))
 			.for('update');
-		if (!item || !item.active) throw new GameError("That item isn't in the shop right now.");
+		if (!item || !forSale(item)) throw new GameError("That item isn't in the shop right now.");
 		if (item.questId !== null && !(await unlockedQuestIds(user.id, tx)).has(item.questId)) {
 			const quest = await questFor(item.questId, tx);
 			throw new GameError(
