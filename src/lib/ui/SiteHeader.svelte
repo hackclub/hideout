@@ -2,8 +2,7 @@
 	import { page } from '$app/state';
 	let { user }: { user: { name: string } | null } = $props();
 	const links = [
-		{ href: '/rules', label: 'How it works' },
-		{ href: '/leaderboard', label: 'Leaderboard' }
+		{ href: '/rules', label: 'How it works' }
 	];
 </script>
 

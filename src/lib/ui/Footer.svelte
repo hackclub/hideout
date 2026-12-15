@@ -12,7 +12,6 @@
 		</div>
 		<nav aria-label="Footer">
 			<a href="/rules">How it works</a>
-			<a href="/leaderboard">Leaderboard</a>
 			<a href="https://forms.hackclub.com/bounty">Fulfillment bounty</a>
 			<a href="https://hackclub.com/conduct/">Code of conduct</a>
 			<a href="https://hackclub.com/privacy-and-terms#hack-club-privacy-notice">Privacy</a>
