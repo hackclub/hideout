@@ -6,6 +6,7 @@
 	import Flash from '#lib/ui/Flash.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { acorns } from '#lib/game/labels.js';
+	import { AVG_ACORNS_PER_HOUR } from '#lib/game/price.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -19,7 +20,7 @@
 	const needsAddress = $derived(physical && !data.me.hasAddress);
 	const facts = $derived(
 		[
-			`About ${Math.max(1, Math.round(item.price / data.acornsPerHour))}h of building`,
+			`About ${Math.max(1, Math.round(item.price / AVG_ACORNS_PER_HOUR))}h of building`,
 			item.stock !== null && `${item.stock} left`,
 			item.maxPerUser && `up to ${item.maxPerUser} per person`,
 			physical && data.me.hasAddress && 'ships to the address in your settings'
