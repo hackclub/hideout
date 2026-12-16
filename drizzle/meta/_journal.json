@@ -127,6 +127,13 @@
       "when": 1797369208478,
       "tag": "0017_movie_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797455489076,
+      "tag": "0018_gamer_setup_grant",
+      "breakpoints": true
     }
   ]
 }
