@@ -9,6 +9,7 @@ import * as kairos from '../services/kairos.js';
 import * as storage from '../services/storage.js';
 import { fixWindowStart } from '../../game/phase.js';
 import { roundById } from './season.js';
+import { queueTelescreen } from './telescreen.js';
 import {
 	GameError,
 	callService,
@@ -135,6 +136,7 @@ export async function shipFixes(user: SessionUser, assignmentId: number, input: 
 		.where(and(eq(schema.assignments.id, a.id), ne(schema.assignments.hoursStatus, 'approved')))
 		.returning({ id: schema.assignments.id });
 	if (!updated.length) throw new GameError('Your fixes for this target are already approved.');
+	await queueTelescreen({ assignmentId: a.id });
 	await logAudit(
 		user.id,
 		'hours.logged',

@@ -148,6 +148,13 @@
       "when": 1797825533058,
       "tag": "0020_quick_stash_quest",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797853141613,
+      "tag": "0021_telescreen",
+      "breakpoints": true
     }
   ]
 }

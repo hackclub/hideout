@@ -6,9 +6,11 @@ import { gameState } from './game/season.js';
 import { autoAcceptExpired, remindBuilders, syncMerges } from './game/bugs.js';
 import { generateAssignments } from './game/rounds.js';
 import { flushUnified } from './game/unified.js';
+import { flushTelescreen } from './game/telescreen.js';
 
 let running = false;
 let lastMergeSync = 0;
+let lastTelescreen = 0;
 
 export async function tick() {
 	if (running) return;
@@ -35,6 +37,10 @@ export async function tick() {
 		if (Date.now() - lastMergeSync >= 10 * 60e3) {
 			lastMergeSync = Date.now();
 			await step('sync merges', syncMerges);
+		}
+		if (Date.now() - lastTelescreen >= 10 * 60e3) {
+			lastTelescreen = Date.now();
+			await step('telescreen', flushTelescreen);
 		}
 		await step('unified', flushUnified);
 		await step('slack', flushSlack);

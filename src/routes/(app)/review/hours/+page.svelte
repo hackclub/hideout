@@ -3,6 +3,7 @@
 	import StaffFlash from '#lib/ui/staff/StaffFlash.svelte';
 	import Who from '#lib/ui/staff/Who.svelte';
 	import KairosHours from '#lib/ui/staff/KairosHours.svelte';
+	import TelescreenStatus from '#lib/ui/staff/TelescreenStatus.svelte';
 	import { hrs } from '#lib/ui/staff/format.js';
 	import { bugStamp } from '#lib/game/labels.js';
 	import type { PageProps } from './$types';
@@ -81,6 +82,10 @@
 								unpicked="No Kairos project picked"
 							/>
 						</dd>
+					{/if}
+					{#if c.telescreen}
+						<dt>Telescreen</dt>
+						<dd><TelescreenStatus row={c.telescreen} /></dd>
 					{/if}
 					<dt>Fix PRs</dt>
 					<dd>

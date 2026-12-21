@@ -4,6 +4,7 @@
 	import StaffFlash from '#lib/ui/staff/StaffFlash.svelte';
 	import Who from '#lib/ui/staff/Who.svelte';
 	import KairosHours from '#lib/ui/staff/KairosHours.svelte';
+	import TelescreenStatus from '#lib/ui/staff/TelescreenStatus.svelte';
 	import { bugStamp, questStamp, sevTone, shipStamp } from '#lib/game/labels.js';
 	import { age, hrs, repoName, shortSha, et } from '#lib/ui/staff/format.js';
 	import { tiers, verdicts } from '#lib/ui/staff/tiers.js';
@@ -140,6 +141,10 @@
 							</p>
 						{/if}
 					</dd>
+				{/if}
+				{#if data.telescreen}
+					<dt>Telescreen</dt>
+					<dd><TelescreenStatus row={data.telescreen} /></dd>
 				{/if}
 				<dt>Per day</dt>
 				<dd>

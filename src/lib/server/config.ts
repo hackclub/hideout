@@ -32,6 +32,14 @@ export const config = {
 		baseUrl: (process.env.KAIROS_BASE_URL || 'https://kairos.hackclub.com').replace(/\/$/, ''),
 		apiKey: process.env.KAIROS_API_KEY ?? ''
 	},
+	telescreen: {
+		baseUrl: (process.env.TELESCREEN_BASE_URL || 'https://telescreen.hackclub.com').replace(
+			/\/$/,
+			''
+		),
+		apiKey: process.env.TELESCREEN_API_KEY ?? '',
+		webhookSecret: process.env.TELESCREEN_WEBHOOK_SECRET ?? ''
+	},
 	github: {
 		token: process.env.GITHUB_TOKEN ?? '',
 		webhookSecret: process.env.GITHUB_WEBHOOK_SECRET ?? '',

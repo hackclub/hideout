@@ -5,6 +5,7 @@ import { reviewBreakHours } from '#lib/server/game/hours.js';
 import { GameError } from '#lib/server/game/ships.js';
 import { attempt, num, str } from '#lib/server/actions.js';
 import * as kairos from '#lib/server/services/kairos.js';
+import { fixTelescreen } from '#lib/server/game/telescreen.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -20,11 +21,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 			)
 		)
 	);
+	const telescreen = await fixTelescreen(claims.map((c) => c.a.id));
 	return {
 		claims: claims.map(({ raccoon: { hcaId, slackId, ...raccoon }, ...c }, i) => ({
 			...c,
 			raccoon,
-			kairos: hours[i]
+			kairos: hours[i],
+			telescreen: telescreen.get(c.a.id) ?? null
 		}))
 	};
 };

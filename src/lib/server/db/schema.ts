@@ -553,3 +553,28 @@ export const unifiedOutbox = pgTable('unified_outbox', {
 	sentAt: ts('sent_at'),
 	createdAt: created()
 });
+
+export const telescreenReviews = pgTable(
+	'telescreen_reviews',
+	{
+		id: serial('id').primaryKey(),
+		shipId: integer('ship_id')
+			.unique()
+			.references(() => ships.id, { onDelete: 'cascade' }),
+		assignmentId: integer('assignment_id')
+			.unique()
+			.references(() => assignments.id, { onDelete: 'cascade' }),
+		projectId: text('project_id').unique(),
+		state: text('state'),
+		result: text('result'),
+		note: text('note'),
+		deductHours: numeric('deduct_hours', { precision: 8, scale: 2, mode: 'number' }),
+		creditedHours: numeric('credited_hours', { precision: 8, scale: 2, mode: 'number' }),
+		outcome: text('outcome'),
+		reviewedAt: ts('reviewed_at'),
+		error: text('error'),
+		syncedAt: ts('synced_at'),
+		createdAt: created()
+	},
+	() => [check('telescreen_one_target', sql`num_nonnulls(ship_id, assignment_id) = 1`)]
+);

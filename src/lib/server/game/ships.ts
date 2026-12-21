@@ -12,6 +12,7 @@ import { gameState, lockUser, roundById } from './season.js';
 import { ladderProblem, sharedHackatime } from '../../game/ladder.js';
 import { hoursStart, type CountedWindow } from '../../game/hoursWindow.js';
 import { flatShipIds, pickedFlatQuest, shipQuests, syncQuestPicks } from './quests.js';
+import { queueTelescreen } from './telescreen.js';
 import type { SessionUser } from '../session.js';
 
 export class GameError extends Error {}
@@ -341,6 +342,7 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 				[saved] = await tx.insert(schema.ships).values(shipValues).returning();
 			}
 			await syncQuestPicks(tx, saved.id, user.id, input.quests ?? []);
+			await queueTelescreen({ shipId: saved.id }, tx);
 			await logAudit(
 				user.id,
 				existing ? 'ship.reshipped' : 'ship.created',
