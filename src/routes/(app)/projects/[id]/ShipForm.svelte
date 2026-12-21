@@ -305,10 +305,7 @@
 			<fieldset>
 				<legend>
 					Doing a quest?
-					<span class="hint">
-						Optional, at most one per ship. A reviewer approves or rejects it with your project, and
-						approved quests unlock their shop item for good (still costs acorns).
-					</span>
+					<span class="hint">Optional, one per ship.</span>
 				</legend>
 				<div class="grid quests">
 					<label class="check">

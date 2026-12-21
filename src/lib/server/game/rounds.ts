@@ -6,6 +6,7 @@ import { notify } from '../notify.js';
 import { assignTargets } from '../../game/assign.js';
 import { counts, payout, payoutUsers, scoreRound, type ScoreBug } from '../../game/score.js';
 import { roundById } from './season.js';
+import { flatShipIds } from './quests.js';
 import { GameError } from './ships.js';
 import type { SessionUser } from '../session.js';
 
@@ -24,6 +25,7 @@ export async function generateAssignments(roundId: number, actorId: number | nul
 	if (r.round.assignedAt) throw new GameError('Targets were already handed out for this round.');
 
 	const ships = await liveShips(roundId);
+	const flat = await flatShipIds(ships.map((s) => s.id));
 	const banned = new Set(
 		(
 			await db
@@ -50,7 +52,7 @@ export async function generateAssignments(roundId: number, actorId: number | nul
 	const pairs = assignTargets({
 		raiders: raiderIds.map((userId) => ({ userId })),
 		targets: ships
-			.filter((s) => !banned.has(s.userId))
+			.filter((s) => !banned.has(s.userId) && !flat.has(s.id))
 			.map((s) => ({ shipId: s.id, ownerId: s.userId, claimedHours: s.claimedHours })),
 		k: r.config.targetsPerRaccoon,
 		pastPairs: new Set(earlier.map((e) => `${e.raccoonId}:${e.ownerId}`))
@@ -140,6 +142,8 @@ export async function previewRound(roundId: number) {
 	if (!r) throw new GameError('Round not found.');
 	const ships = await db.select().from(schema.ships).where(eq(schema.ships.roundId, roundId));
 	const bugs = await db.select().from(schema.bugs).where(eq(schema.bugs.roundId, roundId));
+	const flat = await flatShipIds(ships.map((s) => s.id));
+	const scored = ships.filter((s) => !flat.has(s.id));
 	const baseRows = await db
 		.select({ userId: schema.ledger.userId, total: sql<string>`sum(${schema.ledger.amount})` })
 		.from(schema.ledger)
@@ -154,7 +158,7 @@ export async function previewRound(roundId: number) {
 
 	const points = scoreRound(
 		r.config,
-		ships.map((s) => ({
+		scored.map((s) => ({
 			shipId: s.id,
 			userId: s.userId,
 			approved: s.status === 'approved',
@@ -198,7 +202,7 @@ export async function previewRound(roundId: number) {
 					)
 				)
 		).length,
-		missingVerdicts: ships.filter(
+		missingVerdicts: scored.filter(
 			(s) =>
 				s.status === 'approved' && !s.verdict && !bugs.some((b) => b.shipId === s.id && counts(b))
 		).length,

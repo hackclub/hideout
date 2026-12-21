@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, notInArray, or } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, ne, notInArray, or } from 'drizzle-orm';
 import { db, schema, type Tx } from '../db/index.js';
 import { now } from '../clock.js';
 
@@ -12,12 +12,33 @@ function openFor(shipId: number | null) {
 	return or(open, inArray(schema.quests.id, picked));
 }
 
-export function activeQuests(shipId: number | null = null) {
-	return db
-		.select()
-		.from(schema.quests)
-		.where(and(eq(schema.quests.active, true), openFor(shipId)))
-		.orderBy(asc(schema.quests.sort), asc(schema.quests.id));
+// Flat quests can be done once. A rejected ship frees it up again.
+async function usedFlatQuestIds(userId: number, shipId: number | null, tx: Tx | typeof db = db) {
+	const rows = await tx
+		.select({ questId: schema.questEntries.questId })
+		.from(schema.questEntries)
+		.innerJoin(schema.quests, eq(schema.quests.id, schema.questEntries.questId))
+		.where(
+			and(
+				eq(schema.questEntries.userId, userId),
+				isNotNull(schema.quests.flatAcornsPerHour),
+				ne(schema.questEntries.status, 'rejected'),
+				shipId === null ? undefined : ne(schema.questEntries.shipId, shipId)
+			)
+		);
+	return new Set(rows.map((r) => r.questId));
+}
+
+export async function activeQuests(userId: number, shipId: number | null = null) {
+	const [rows, used] = await Promise.all([
+		db
+			.select()
+			.from(schema.quests)
+			.where(and(eq(schema.quests.active, true), openFor(shipId)))
+			.orderBy(asc(schema.quests.sort), asc(schema.quests.id)),
+		usedFlatQuestIds(userId, shipId)
+	]);
+	return rows.filter((q) => !used.has(q.id));
 }
 
 export function shipQuests(shipId: number, tx: Tx | typeof db = db) {
@@ -27,12 +48,52 @@ export function shipQuests(shipId: number, tx: Tx | typeof db = db) {
 			questId: schema.questEntries.questId,
 			status: schema.questEntries.status,
 			title: schema.quests.title,
-			description: schema.quests.description
+			description: schema.quests.description,
+			flatAcornsPerHour: schema.quests.flatAcornsPerHour
 		})
 		.from(schema.questEntries)
 		.innerJoin(schema.quests, eq(schema.quests.id, schema.questEntries.questId))
 		.where(eq(schema.questEntries.shipId, shipId))
 		.orderBy(asc(schema.quests.sort), asc(schema.quests.id));
+}
+
+export async function flatShipIds(shipIds: number[], tx: Tx | typeof db = db) {
+	if (!shipIds.length) return new Set<number>();
+	const rows = await tx
+		.select({ shipId: schema.questEntries.shipId })
+		.from(schema.questEntries)
+		.innerJoin(schema.quests, eq(schema.quests.id, schema.questEntries.questId))
+		.where(
+			and(
+				inArray(schema.questEntries.shipId, shipIds),
+				isNotNull(schema.quests.flatAcornsPerHour),
+				ne(schema.questEntries.status, 'rejected')
+			)
+		);
+	return new Set(rows.map((r) => r.shipId));
+}
+
+export async function pickedFlatQuest(
+	tx: Tx,
+	userId: number,
+	shipId: number | null,
+	picked: number[]
+) {
+	if (!picked.length) return null;
+	const [quest] = await tx
+		.select()
+		.from(schema.quests)
+		.where(
+			and(
+				eq(schema.quests.active, true),
+				inArray(schema.quests.id, picked),
+				openFor(shipId),
+				isNotNull(schema.quests.flatAcornsPerHour)
+			)
+		);
+	if (!quest) return null;
+	const used = await usedFlatQuestIds(userId, shipId, tx);
+	return { ...quest, used: used.has(quest.id) };
 }
 
 export async function unlockedQuestIds(userId: number, tx: Tx | typeof db = db) {
@@ -64,11 +125,7 @@ export async function syncQuestPicks(tx: Tx, shipId: number, userId: number, pic
 					.select({ id: schema.quests.id })
 					.from(schema.quests)
 					.where(
-						and(
-							eq(schema.quests.active, true),
-							inArray(schema.quests.id, picked),
-							openFor(shipId)
-						)
+						and(eq(schema.quests.active, true), inArray(schema.quests.id, picked), openFor(shipId))
 					)
 			).map((q) => q.id)
 		: [];

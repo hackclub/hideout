@@ -286,29 +286,35 @@
 							{/each}
 						</fieldset>
 						{#each data.quests as q (q.id)}
-							<fieldset>
-								<legend class="mini-label">Quest: {q.title}</legend>
-								<div class="choices">
-									<label class="check">
-										<input
-											type="radio"
-											name="quest_{q.questId}"
-											value="approved"
-											checked={q.status === 'approved'}
-											required
-										/> Approve
-									</label>
-									<label class="check">
-										<input
-											type="radio"
-											name="quest_{q.questId}"
-											value="rejected"
-											checked={q.status === 'rejected'}
-											required
-										/> Reject
-									</label>
-								</div>
-							</fieldset>
+							{#if q.flatAcornsPerHour !== null}
+								<p class="muted small">
+									Quest: {q.title}. Approved with the ship, at {q.flatAcornsPerHour} acorns per hour.
+								</p>
+							{:else}
+								<fieldset>
+									<legend class="mini-label">Quest: {q.title}</legend>
+									<div class="choices">
+										<label class="check">
+											<input
+												type="radio"
+												name="quest_{q.questId}"
+												value="approved"
+												checked={q.status === 'approved'}
+												required
+											/> Approve
+										</label>
+										<label class="check">
+											<input
+												type="radio"
+												name="quest_{q.questId}"
+												value="rejected"
+												checked={q.status === 'rejected'}
+												required
+											/> Reject
+										</label>
+									</div>
+								</fieldset>
+							{/if}
 						{/each}
 						<p class="muted small">
 							Hours stay at {hrs(ship.approvedHours)}. They can't be changed here after approval.
@@ -390,18 +396,25 @@
 						</div>
 					</fieldset>
 					{#each data.quests as q (q.id)}
-						<fieldset>
-							<legend class="mini-label">Quest: {q.title}</legend>
-							{#if q.description}<p class="muted small">{q.description}</p>{/if}
-							<div class="choices">
-								<label class="check">
-									<input type="radio" name="quest_{q.questId}" value="approved" required /> Approve
-								</label>
-								<label class="check">
-									<input type="radio" name="quest_{q.questId}" value="rejected" required /> Reject
-								</label>
-							</div>
-						</fieldset>
+						{#if q.flatAcornsPerHour !== null}
+							<p class="muted small">
+								Quest: {q.title}. Approved with the ship, at {q.flatAcornsPerHour} acorns per hour. It
+								stays out of the round (no targets, points or pool).
+							</p>
+						{:else}
+							<fieldset>
+								<legend class="mini-label">Quest: {q.title}</legend>
+								{#if q.description}<p class="muted small">{q.description}</p>{/if}
+								<div class="choices">
+									<label class="check">
+										<input type="radio" name="quest_{q.questId}" value="approved" required /> Approve
+									</label>
+									<label class="check">
+										<input type="radio" name="quest_{q.questId}" value="rejected" required /> Reject
+									</label>
+								</div>
+							</fieldset>
+						{/if}
 					{/each}
 					<div class="field">
 						<label for="hours">

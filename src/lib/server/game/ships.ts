@@ -11,7 +11,7 @@ import * as storage from '../services/storage.js';
 import { gameState, lockUser, roundById } from './season.js';
 import { ladderProblem, sharedHackatime } from '../../game/ladder.js';
 import { hoursStart, type CountedWindow } from '../../game/hoursWindow.js';
-import { shipQuests, syncQuestPicks } from './quests.js';
+import { flatShipIds, pickedFlatQuest, shipQuests, syncQuestPicks } from './quests.js';
 import type { SessionUser } from '../session.js';
 
 export class GameError extends Error {}
@@ -297,12 +297,23 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 				throw new GameError(
 					`${clash.join(', ')} is already used on another ship this round. Each Hackatime project can only count once.`
 				);
-			const problem = ladderProblem(
-				config.shipMinHours,
-				others.map((s) => s.claimedHours),
-				claimedHours
-			);
-			if (problem) throw new GameError(problem);
+			const flat = await pickedFlatQuest(tx, user.id, existing?.id ?? null, input.quests ?? []);
+			if (flat?.used)
+				throw new GameError(`You already used the ${flat.title} quest on another project.`);
+			if (flat) {
+				if (flat.minHours !== null && claimedHours < flat.minHours)
+					throw new GameError(
+						`The ${flat.title} quest needs at least ${flat.minHours} hours. This one has ${claimedHours}h.`
+					);
+			} else {
+				const flatOthers = await flatShipIds(others.map((s) => s.id), tx);
+				const problem = ladderProblem(
+					config.shipMinHours,
+					others.filter((s) => !flatOthers.has(s.id)).map((s) => s.claimedHours),
+					claimedHours
+				);
+				if (problem) throw new GameError(problem);
+			}
 
 			const shipValues = {
 				projectId: project.id,
@@ -425,7 +436,10 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 				.where(eq(schema.justifications.shipId, shipId));
 			const qi = settleQi(input.qi, kept, hours < s.claimedHours);
 			const entries = await shipQuests(shipId, tx);
-			const missing = entries.find((e) => e.status === 'pending' && !input.quests?.[e.questId]);
+			// A flat quest has nothing to judge on its own, so it goes with the ship.
+			const flat = entries.find((e) => e.flatAcornsPerHour !== null);
+			const decisions = { ...input.quests, ...(flat && { [flat.questId]: 'approved' as const }) };
+			const missing = entries.find((e) => e.status === 'pending' && !decisions[e.questId]);
 			if (missing) throw new GameError(`Approve or reject the "${missing.title}" quest.`);
 			await tx
 				.insert(schema.justifications)
@@ -448,13 +462,14 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 				})
 				.where(eq(schema.ships.id, shipId));
 			const { config } = (await roundById(s.roundId))!;
-			const amount = Math.round(hours * config.baseAcornsPerHour * 100) / 100;
+			const rate = flat?.flatAcornsPerHour ?? config.baseAcornsPerHour;
+			const amount = Math.round(hours * rate * 100) / 100;
 			await tx
 				.insert(schema.ledger)
 				.values({
 					userId: s.userId,
 					amount,
-					reason: 'build_hours',
+					reason: flat ? 'flat_hours' : 'build_hours',
 					roundId: s.roundId,
 					refType: 'ship',
 					refId: s.id,
@@ -472,13 +487,13 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 					set: { state: 'waiting', error: null }
 				});
 			for (const e of entries) {
-				const decided = input.quests?.[e.questId];
+				const decided = decisions[e.questId];
 				if (!decided || decided === e.status) continue;
 				await tx
 					.update(schema.questEntries)
 					.set({ status: decided, reviewerId: reviewer.id, reviewedAt: now() })
 					.where(eq(schema.questEntries.id, e.id));
-				if (decided === 'approved') {
+				if (decided === 'approved' && e !== flat) {
 					const unlocked = await tx
 						.select({ name: schema.items.name })
 						.from(schema.items)

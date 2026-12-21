@@ -32,6 +32,7 @@ import {
 	viewRound,
 	type RoundView
 } from './season.js';
+import { flatShipIds } from './quests.js';
 import {
 	GameError,
 	SCREENSHOTS,
@@ -100,8 +101,12 @@ async function cleanShips(roundIds: number[], onlyMissing: boolean) {
 		})
 		.from(schema.bugs)
 		.where(inArray(schema.bugs.roundId, roundIds));
+	const flat = await flatShipIds(ships.map((s) => s.id));
 	return ships.filter(
-		(s) => (!onlyMissing || !s.verdict) && !bugs.some((b) => b.shipId === s.id && bugCounts(b))
+		(s) =>
+			!flat.has(s.id) &&
+			(!onlyMissing || !s.verdict) &&
+			!bugs.some((b) => b.shipId === s.id && bugCounts(b))
 	);
 }
 

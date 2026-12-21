@@ -21,6 +21,7 @@
 		build_hours: 'Build hours',
 		break_hours: 'Break hours',
 		round_bonus: 'Round bonus',
+		flat_hours: 'Flat quest hours',
 		season_prize: 'Season prize',
 		purchase: 'Order',
 		refund: 'Refund',

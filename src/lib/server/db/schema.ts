@@ -349,7 +349,8 @@ export const ledgerReason = pgEnum('ledger_reason', [
 	'purchase',
 	'refund',
 	'manual',
-	'referral'
+	'referral',
+	'flat_hours'
 ]);
 
 export const ledger = pgTable(
@@ -425,6 +426,9 @@ export const quests = pgTable('quests', {
 	active: boolean('active').notNull().default(true),
 	sort: integer('sort').notNull().default(0),
 	closesAt: ts('closes_at'),
+	// Flat quests pay this per approved hour and keep the ship out of the round (no pool, points or targets).
+	flatAcornsPerHour: numeric('flat_acorns_per_hour', { precision: 8, scale: 2, mode: 'number' }),
+	minHours: numeric('min_hours', { precision: 8, scale: 2, mode: 'number' }),
 	createdAt: created()
 });
 
