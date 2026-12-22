@@ -22,6 +22,8 @@
 		break_hours: 'Break hours',
 		round_bonus: 'Round bonus',
 		flat_hours: 'Flat quest hours',
+		goal_stake: 'Goal stake',
+		goal_win: 'Goal hit',
 		season_prize: 'Season prize',
 		purchase: 'Order',
 		refund: 'Refund',

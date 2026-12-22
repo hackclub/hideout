@@ -9,6 +9,7 @@ import {
 	shipsIn,
 	type ProjectInput
 } from '#lib/server/game/ships.js';
+import { openGoalFor } from '#lib/server/game/goals.js';
 import { activeQuests, shipQuests } from '#lib/server/game/quests.js';
 import * as hackatime from '#lib/server/services/hackatime.js';
 import * as kairos from '#lib/server/services/kairos.js';
@@ -58,6 +59,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			if (!kairosProjects.some((p) => p.name === name)) kairosProjects.push({ name, seconds: 0 });
 	return {
 		project: row.project,
+		goal: await openGoalFor(row.project.id),
 		ship: row.ship,
 		shipRound: row.round,
 		fixes: row.ship ? await incomingFixes([row.ship.id]) : [],

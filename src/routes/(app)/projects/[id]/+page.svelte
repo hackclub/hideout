@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Countdown from '#lib/ui/Countdown.svelte';
 	import Flash from '#lib/ui/Flash.svelte';
 	import Stamp from '#lib/ui/Stamp.svelte';
 	import ShipForm, { type Draft } from './ShipForm.svelte';
@@ -50,6 +51,12 @@
 <header class="page-head">
 	<h1>{project.name}</h1>
 	{#if project.description}<p>{project.description}</p>{/if}
+	{#if data.goal}
+		<p>
+			<a href="/goals">Goal: {data.goal.hours}h</a>, ends in
+			<Countdown to={data.goal.deadline} {offset} />.
+		</p>
+	{/if}
 </header>
 
 {#if !editable}<Flash {form} />{/if}

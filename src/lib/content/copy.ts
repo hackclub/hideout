@@ -31,6 +31,10 @@ export const faq: { q: string; a: string }[] = [
 	{
 		q: 'What are quests?',
 		a: 'Optional challenges you can pick when you ship (at most one per project). If a reviewer approves it, it unlocks a special shop item for you for good, like the Snacks grant or Phone grant. The item still costs acorns.'
+	},
+	{
+		q: 'What are goals?',
+		a: "Stake 5 to 100 acorns on tracking new hours and shipping a project by a day you pick. Hit it and, once approved, you get back up to 4x your stake based on your daily pace and how long your goal is, plus your normal acorns. Fewer approved hours shrink your bonus, but you keep your stake. If you miss it, drop it, or your project isn't accepted, the stake is gone."
 	}
 ];
 

@@ -350,7 +350,9 @@ export const ledgerReason = pgEnum('ledger_reason', [
 	'refund',
 	'manual',
 	'referral',
-	'flat_hours'
+	'flat_hours',
+	'goal_stake',
+	'goal_win'
 ]);
 
 export const ledger = pgTable(
@@ -455,6 +457,47 @@ export const questEntries = pgTable(
 	(t) => [
 		uniqueIndex('quest_entries_ship_quest').on(t.shipId, t.questId),
 		index('quest_entries_user').on(t.userId)
+	]
+);
+
+export const goalStatus = pgEnum('goal_status', [
+	'open',
+	'shipped',
+	'won',
+	'missed',
+	'cancelled',
+	'rejected'
+]);
+
+export const goals = pgTable(
+	'goals',
+	{
+		id: serial('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id),
+		projectId: integer('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		shipId: integer('ship_id')
+			.unique()
+			.references(() => ships.id),
+		hours: integer('hours').notNull(),
+		stake: integer('stake').notNull(),
+		multiplier: numeric('multiplier', { precision: 3, scale: 2, mode: 'number' }).notNull(),
+		deadline: ts('deadline').notNull(),
+		status: goalStatus('status').notNull().default('open'),
+		trackedHours: numeric('tracked_hours', { precision: 8, scale: 2, mode: 'number' }),
+		bonus: numeric('bonus', { precision: 8, scale: 2, mode: 'number' }),
+		shippedAt: ts('shipped_at'),
+		settledAt: ts('settled_at'),
+		createdAt: created()
+	},
+	(t) => [
+		index('goals_project').on(t.projectId),
+		uniqueIndex('goals_one_open')
+			.on(t.userId)
+			.where(sql`status = 'open'`)
 	]
 );
 

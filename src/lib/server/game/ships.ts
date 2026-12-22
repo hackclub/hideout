@@ -13,6 +13,7 @@ import { ladderProblem, sharedHackatime } from '../../game/ladder.js';
 import { hoursStart, type CountedWindow } from '../../game/hoursWindow.js';
 import { flatShipIds, pickedFlatQuest, shipQuests, syncQuestPicks } from './quests.js';
 import { queueTelescreen } from './telescreen.js';
+import { goalProgress, loseGoal, markGoalShipped, reopenGoal, settleGoal } from './goals.js';
 import type { SessionUser } from '../session.js';
 
 export class GameError extends Error {}
@@ -266,6 +267,13 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 	);
 	if (claimedHours <= 0)
 		throw new GameError('Those Hackatime projects have no new time logged yet.');
+	const goal = await callService('Hackatime', () =>
+		goalProgress(user, project.id, project.hackatimeProjects, hoursFrom)
+	);
+	if (goal && goal.tracked < goal.hours)
+		throw new GameError(
+			`You've tracked ${goal.tracked}h of ${goal.hours}h since setting the goal. Keep going, or drop the goal to ship now.`
+		);
 
 	try {
 		return await db.transaction(async (tx) => {
@@ -342,6 +350,7 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 				[saved] = await tx.insert(schema.ships).values(shipValues).returning();
 			}
 			await syncQuestPicks(tx, saved.id, user.id, input.quests ?? []);
+			if (goal) await markGoalShipped(tx, goal, saved.id);
 			await queueTelescreen({ shipId: saved.id }, tx);
 			await logAudit(
 				user.id,
@@ -481,6 +490,7 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 					target: [schema.ledger.reason, schema.ledger.refType, schema.ledger.refId],
 					set: { amount, actorId: reviewer.id }
 				});
+			const goalPaid = await settleGoal(tx, s, hours, reviewer.id);
 			await tx
 				.insert(schema.unifiedOutbox)
 				.values({ shipId: s.id, state: 'waiting' })
@@ -527,7 +537,7 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 							s.status === 'approved'
 								? 'Your project review was updated'
 								: 'Your project is approved!',
-						body: `Tier ${input.tier}, ${hours}h approved (+${amount} acorns).${bonus ? ` Plus +${bonus} bonus acorns from your invite!` : ''}`,
+						body: `Tier ${input.tier}, ${hours}h approved (+${amount} acorns).${bonus ? ` Plus +${bonus} bonus acorns from your invite!` : ''}${goalPaid ? ` You hit your goal, so you also get ${goalPaid} acorns (stake included).` : ''}`,
 						link: `/projects/${s.projectId}`,
 						dedupeKey: s.status === 'approved' ? undefined : `ship.approved.${s.id}`
 					},
@@ -563,6 +573,8 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 				},
 				tx
 			);
+			if (input.decision === 'rejected') await loseGoal(tx, shipId);
+			else await reopenGoal(tx, shipId);
 		}
 		await logAudit(
 			reviewer.id,

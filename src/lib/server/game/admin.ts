@@ -1484,6 +1484,11 @@ export async function deleteProject(admin: SessionUser, projectId: number) {
 			.from(schema.ships)
 			.where(eq(schema.ships.projectId, projectId));
 		if (s) throw new GameError("This project has a ship, so it can't be deleted.");
+		const [goal] = await tx
+			.select({ id: schema.goals.id })
+			.from(schema.goals)
+			.where(and(eq(schema.goals.projectId, projectId), eq(schema.goals.status, 'open')));
+		if (goal) throw new GameError("This project has an open goal, so it can't be deleted.");
 		await tx.delete(schema.projects).where(eq(schema.projects.id, projectId));
 		await logAudit(admin.id, 'project.deleted', { type: 'project', id: projectId }, p, tx);
 	});

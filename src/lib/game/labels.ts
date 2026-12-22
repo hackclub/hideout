@@ -15,6 +15,15 @@ export const questStamp: Record<string, { text: string; tone: Tone }> = {
 	rejected: { text: 'Not accepted', tone: 'bad' }
 };
 
+export const goalStamp: Record<string, { text: string; tone: Tone }> = {
+	open: { text: 'Open', tone: 'info' },
+	shipped: { text: 'In review', tone: 'info' },
+	won: { text: 'Hit', tone: 'ok' },
+	missed: { text: 'Missed', tone: 'bad' },
+	cancelled: { text: 'Dropped', tone: 'plain' },
+	rejected: { text: 'Missed', tone: 'bad' }
+};
+
 export const bugStamp: Record<string, { text: string; tone: Tone }> = {
 	waiting: { text: 'Waiting on builder', tone: 'info' },
 	accepted: { text: 'Accepted', tone: 'ok' },

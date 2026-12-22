@@ -28,6 +28,7 @@
 	const links: Link[] = [
 		{ href: '/home', label: 'Home', icon: 'home', match: ['/home'] },
 		{ href: '/projects', label: 'Projects', icon: 'project', match: ['/projects'] },
+		{ href: '/goals', label: 'Goals', icon: 'goal', match: ['/goals'] },
 		{ href: '/break', label: 'Break', icon: 'break', match: ['/break'] },
 		{ href: '/shop', label: 'Shop', icon: 'shop', match: ['/shop'] }
 	];

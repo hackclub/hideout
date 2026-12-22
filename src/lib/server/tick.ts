@@ -7,6 +7,7 @@ import { autoAcceptExpired, remindBuilders, syncMerges } from './game/bugs.js';
 import { generateAssignments } from './game/rounds.js';
 import { flushUnified } from './game/unified.js';
 import { flushTelescreen } from './game/telescreen.js';
+import { missGoals, remindGoals } from './game/goals.js';
 
 let running = false;
 let lastMergeSync = 0;
@@ -32,6 +33,8 @@ export async function tick() {
 			}
 		});
 		await step('remind shippers', remindShippers);
+		await step('remind goals', remindGoals);
+		await step('miss goals', missGoals);
 		await step('auto accept', autoAcceptExpired);
 		await step('remind builders', remindBuilders);
 		if (Date.now() - lastMergeSync >= 10 * 60e3) {
