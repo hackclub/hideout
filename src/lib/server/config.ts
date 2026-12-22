@@ -48,7 +48,8 @@ export const config = {
 	},
 	slack: {
 		botToken: process.env.SLACK_BOT_TOKEN ?? '',
-		signupChannels: list('SLACK_SIGNUP_CHANNELS')
+		signupChannels: list('SLACK_SIGNUP_CHANNELS'),
+		announceChannel: process.env.SLACK_ANNOUNCE_CHANNEL ?? ''
 	},
 	unified: {
 		token: process.env.UNIFIED_AIRTABLE_TOKEN ?? '',

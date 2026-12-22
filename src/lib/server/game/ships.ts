@@ -3,6 +3,7 @@ import { db, isUniqueViolation, schema } from '../db/index.js';
 import { now } from '../clock.js';
 import { logAudit } from '../audit.js';
 import { notify } from '../notify.js';
+import { announceShip } from '../announce.js';
 import { payReferral } from '../invites.js';
 import * as github from '../services/github.js';
 import * as hackatime from '../services/hackatime.js';
@@ -276,7 +277,7 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 		);
 
 	try {
-		return await db.transaction(async (tx) => {
+		const ship = await db.transaction(async (tx) => {
 			await lockUser(tx, user.id);
 			const [existing] = await tx
 				.select()
@@ -361,6 +362,8 @@ export async function shipProject(user: SessionUser, projectId: number, input: P
 			);
 			return saved;
 		});
+		if (!prior) announceShip(user, { ...project, demoUrl: project.demoUrl }, ship);
+		return ship;
 	} catch (e) {
 		if (isUniqueViolation(e)) throw new GameError('This project is already shipped.');
 		throw e;

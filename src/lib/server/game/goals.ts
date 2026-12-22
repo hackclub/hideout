@@ -3,6 +3,7 @@ import { db, isUniqueViolation, schema, type Tx } from '../db/index.js';
 import { now } from '../clock.js';
 import { logAudit } from '../audit.js';
 import { notify } from '../notify.js';
+import { announceGoal } from '../announce.js';
 import * as hackatime from '../services/hackatime.js';
 import { balance, gameState, lockUser } from './season.js';
 import { GameError } from './ships.js';
@@ -73,10 +74,10 @@ export async function setGoal(
 		throw new GameError(`For ${hours} hours you can stake ${GOAL_MIN_STAKE} to ${max} acorns.`);
 
 	try {
-		return await db.transaction(async (tx) => {
+		const { goal, name } = await db.transaction(async (tx) => {
 			await lockUser(tx, user.id);
 			const [project] = await tx
-				.select({ id: schema.projects.id, shipId: schema.ships.id })
+				.select({ id: schema.projects.id, name: schema.projects.name, shipId: schema.ships.id })
 				.from(schema.projects)
 				.leftJoin(schema.ships, eq(schema.ships.projectId, schema.projects.id))
 				.where(and(eq(schema.projects.id, projectId), eq(schema.projects.ownerId, user.id)));
@@ -97,8 +98,10 @@ export async function setGoal(
 				refId: goal.id
 			});
 			await logAudit(user.id, 'goal.set', { type: 'goal', id: goal.id }, { hours, by, stake }, tx);
-			return goal;
+			return { goal, name: project.name };
 		});
+		announceGoal(user, name, goal);
+		return goal;
 	} catch (e) {
 		if (isUniqueViolation(e))
 			throw new GameError('You already have an open goal. Finish or drop it first.');
