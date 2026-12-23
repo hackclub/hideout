@@ -68,7 +68,8 @@ export const rules = {
 				'Early bird: ship your project by the end of Dec 31 ET. Unlocks Coffee & energy drinks to stay focused early!',
 				'Build with a friend: both of you ship the same project from your own accounts with your own hours, pick this quest, Unlocks the Snacks grant.',
 				'Phone app: build an Android or iOS app people can install, as an APK or on an app store. Unlocks the Phone grant',
-				"Make a game: build a game people can play, Then you can buy other people's games or art assets to continue working on your game!"
+				"Make a game: build a game people can play, Then you can buy other people's games or art assets to continue working on your game!",
+				'Study app: build an app or site that helps people learn or study something. Unlocks the Exam fee grant'
 			]
 		},
 		{
