@@ -2,13 +2,12 @@ import { error, redirect } from '@sveltejs/kit';
 import { requireAdmin } from '#lib/server/guards.js';
 import {
 	clearKairosExempt,
-	deleteProject,
 	editProject,
 	projectDetail,
 	reopenShip,
 	setKairosExempt
 } from '#lib/server/game/admin.js';
-import { GameError } from '#lib/server/game/ships.js';
+import { deleteProject, GameError } from '#lib/server/game/ships.js';
 import { attempt, str } from '#lib/server/actions.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -77,7 +76,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		return attempt(async () => {
 			if (f.get('confirm') !== 'yes') throw new GameError('Tick the box to confirm first.');
-			await deleteProject(me, Number(params.id));
+			await deleteProject(me, Number(params.id), true);
 			redirect(303, '/admin/projects');
 		});
 	}

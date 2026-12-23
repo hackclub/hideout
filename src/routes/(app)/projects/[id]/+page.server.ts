@@ -1,6 +1,7 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { gameState, roundById } from '#lib/server/game/season.js';
 import {
+	deleteProject,
 	isLocked,
 	projectFor,
 	saveProject,
@@ -111,5 +112,10 @@ export const actions: Actions = {
 			rateLimit(locals.user!.id, 'ship');
 			await shipProject(locals.user!, Number(params.id), projectInput(f));
 		}, 'Shipped! Your project is frozen at this commit, and a reviewer will look at it soon.');
-	}
+	},
+	delete: async ({ locals, params }) =>
+		attempt(async () => {
+			await deleteProject(locals.user!, Number(params.id));
+			redirect(303, '/projects');
+		})
 };

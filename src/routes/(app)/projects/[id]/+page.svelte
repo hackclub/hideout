@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import Countdown from '#lib/ui/Countdown.svelte';
 	import Flash from '#lib/ui/Flash.svelte';
 	import Stamp from '#lib/ui/Stamp.svelte';
@@ -21,6 +22,7 @@
 		quests: []
 	});
 
+	let deleting = $state(false);
 	let seeded = 0;
 
 	$effect.pre(() => {
@@ -179,6 +181,28 @@
 			ready={Boolean(data.me.hackatime && data.me.githubLogin)}
 			details={data.me.hasAddress && data.me.hasBirthday}
 		/>
+	{/if}
+
+	{#if !ship}
+		{#if data.goal}
+			<p class="hint">
+				To delete this project, <a href="/goals">drop its goal</a> first. You'll lose the
+				acorns you put in.
+			</p>
+		{:else if deleting}
+			<form method="POST" action="?/delete" use:enhance class="row">
+				<button class="btn small berry">Delete forever</button>
+				<button type="button" class="btn small ghost" onclick={() => (deleting = false)}>
+					Keep it
+				</button>
+			</form>
+		{:else}
+			<div>
+				<button type="button" class="btn small ghost" onclick={() => (deleting = true)}>
+					Delete project
+				</button>
+			</div>
+		{/if}
 	{/if}
 </div>
 

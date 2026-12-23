@@ -181,6 +181,31 @@ export async function saveProject(user: SessionUser, projectId: number, input: P
 	});
 }
 
+export async function deleteProject(actor: SessionUser, projectId: number, asAdmin = false) {
+	if (!Number.isInteger(projectId)) throw new GameError('Project not found.');
+	await db.transaction(async (tx) => {
+		if (!asAdmin) await lockUser(tx, actor.id);
+		const [p] = await tx
+			.select({ name: schema.projects.name, ownerId: schema.projects.ownerId })
+			.from(schema.projects)
+			.where(eq(schema.projects.id, projectId))
+			.for('update');
+		if (!p || (!asAdmin && p.ownerId !== actor.id)) throw new GameError('Project not found.');
+		const [s] = await tx
+			.select({ id: schema.ships.id })
+			.from(schema.ships)
+			.where(eq(schema.ships.projectId, projectId));
+		if (s) throw new GameError("This project was already shipped, so it can't be deleted.");
+		const [goal] = await tx
+			.select({ id: schema.goals.id })
+			.from(schema.goals)
+			.where(and(eq(schema.goals.projectId, projectId), eq(schema.goals.status, 'open')));
+		if (goal) throw new GameError("This project has an open goal, so it can't be deleted.");
+		await tx.delete(schema.projects).where(eq(schema.projects.id, projectId));
+		await logAudit(actor.id, 'project.deleted', { type: 'project', id: projectId }, p, tx);
+	});
+}
+
 export async function shipHoursStart(
 	userId: number,
 	shipId: number | null,
