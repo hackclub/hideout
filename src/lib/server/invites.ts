@@ -137,7 +137,11 @@ export async function paySignupReferral(friend: Friend, justJoined: boolean) {
 	});
 }
 
-export async function payReferral(tx: Tx, ship: { id: number; userId: number }, actorId: number) {
+export async function payReferral(
+	tx: Tx,
+	ship: { id: number; userId: number },
+	actorId: number | null
+) {
 	const [friend] = await tx
 		.select({ invitedBy: schema.users.invitedBy, banned: schema.users.banned })
 		.from(schema.users)

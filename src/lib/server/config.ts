@@ -40,6 +40,10 @@ export const config = {
 		apiKey: process.env.TELESCREEN_API_KEY ?? '',
 		webhookSecret: process.env.TELESCREEN_WEBHOOK_SECRET ?? ''
 	},
+	noor: {
+		baseUrl: (process.env.NOOR_BASE_URL || 'https://noor.obayy.dev').replace(/\/$/, ''),
+		apiKey: process.env.NOOR_API_KEY ?? ''
+	},
 	github: {
 		token: process.env.GITHUB_TOKEN ?? '',
 		webhookSecret: process.env.GITHUB_WEBHOOK_SECRET ?? '',

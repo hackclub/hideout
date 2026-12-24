@@ -361,6 +361,15 @@
 				Check the README first. If it doesn't say what the project does and how to run it, send it
 				back.
 			</p>
+			{#if data.noor?.url}
+				<p class="muted small">
+					This ship is in <a href={data.noor.url} target="_blank" rel="noreferrer">Noor</a> too. Decide in
+					one place, and the other follows.
+				</p>
+			{/if}
+			{#if data.noor?.error}
+				<p class="quote warn small">Noor had a problem with this ship: {data.noor.error}</p>
+			{/if}
 			{#if ship.status !== 'pending'}
 				<p class="quote small">
 					{ship.status === 'changes' ? 'Sent back' : 'Not accepted'} by {data.reviewer ??

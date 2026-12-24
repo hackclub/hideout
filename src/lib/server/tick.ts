@@ -7,6 +7,7 @@ import { autoAcceptExpired, remindBuilders, syncMerges } from './game/bugs.js';
 import { generateAssignments } from './game/rounds.js';
 import { flushUnified } from './game/unified.js';
 import { flushTelescreen } from './game/telescreen.js';
+import { syncNoor } from './game/noor.js';
 import { missGoals, remindGoals } from './game/goals.js';
 
 let running = false;
@@ -45,6 +46,7 @@ export async function tick() {
 			lastTelescreen = Date.now();
 			await step('telescreen', flushTelescreen);
 		}
+		await step('noor', syncNoor);
 		await step('unified', flushUnified);
 		await step('slack', flushSlack);
 		await step('sessions', () =>

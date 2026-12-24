@@ -15,6 +15,7 @@ import {
 	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import type { NoorEvent } from '../../game/noor.js';
 
 const created = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -594,6 +595,27 @@ export const unifiedOutbox = pgTable('unified_outbox', {
 	error: text('error'),
 	overrides: jsonb('overrides').$type<Record<string, unknown>>(),
 	sentAt: ts('sent_at'),
+	createdAt: created()
+});
+
+export const noorShips = pgTable('noor_ships', {
+	shipId: integer('ship_id')
+		.primaryKey()
+		.references(() => ships.id, { onDelete: 'cascade' }),
+	shippedAt: ts('shipped_at').notNull(),
+	noorId: text('noor_id'),
+	open: boolean('open').notNull().default(false),
+	error: text('error'),
+	syncedAt: ts('synced_at')
+});
+
+export const noorEvents = pgTable('noor_events', {
+	id: serial('id').primaryKey(),
+	eventId: text('event_id').notNull().unique(),
+	payload: jsonb('payload').$type<NoorEvent>().notNull(),
+	doneAt: ts('done_at'),
+	outcome: text('outcome'),
+	error: text('error'),
 	createdAt: created()
 });
 

@@ -11,6 +11,7 @@ import { attempt, num, str } from '#lib/server/actions.js';
 import { shipQuests } from '#lib/server/game/quests.js';
 import * as kairos from '#lib/server/services/kairos.js';
 import { shipTelescreen } from '#lib/server/game/telescreen.js';
+import { shipNoor } from '#lib/server/game/noor.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -30,6 +31,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		qi: await shipJustification(id),
 		quests: await shipQuests(id),
 		telescreen: await shipTelescreen(id),
+		noor: rest.ship.status === 'pending' ? await shipNoor(id) : null,
 		kairos: await kairos.summaryOrDown(
 			{ id: maker.id, hcaId, slackId: maker.slackId },
 			rest.ship.kairosProjects,

@@ -38,6 +38,16 @@ async function read<T>(user: KairosUser, path: string, params: Record<string, st
 	return null;
 }
 
+export async function identFor(user: KairosUser) {
+	const at = new Date().toISOString();
+	for (const ident of [user.hcaId, user.slackId]) {
+		if (!ident) continue;
+		const params = { total_seconds: 'true', start_date: at, end_date: at };
+		if (await read({ id: user.id, hcaId: ident, slackId: null }, 'stats', params)) return ident;
+	}
+	return null;
+}
+
 export async function hasAccount(user: KairosUser): Promise<boolean | null> {
 	if (!enabled()) return null;
 	const known = accounts.get(user.id);

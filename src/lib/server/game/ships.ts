@@ -1,5 +1,5 @@
 import { and, desc, eq, getTableColumns, inArray, ne, sql } from 'drizzle-orm';
-import { db, isUniqueViolation, schema } from '../db/index.js';
+import { db, isUniqueViolation, schema, type Tx } from '../db/index.js';
 import { now } from '../clock.js';
 import { logAudit } from '../audit.js';
 import { notify } from '../notify.js';
@@ -445,15 +445,21 @@ export function settleQi(
 	return qi;
 }
 
-export async function reviewShip(reviewer: SessionUser, shipId: number, input: ReviewInput) {
-	return db.transaction(async (tx) => {
+export async function reviewShip(
+	reviewer: SessionUser | null,
+	shipId: number,
+	input: ReviewInput,
+	outer: Tx | typeof db = db
+) {
+	const by = reviewer?.id ?? null;
+	return outer.transaction(async (tx) => {
 		const [s] = await tx
 			.select()
 			.from(schema.ships)
 			.where(eq(schema.ships.id, shipId))
 			.for('update');
 		if (!s) throw new GameError('Ship not found.');
-		if (s.userId === reviewer.id && reviewer.role !== 'admin')
+		if (reviewer && s.userId === reviewer.id && reviewer.role !== 'admin')
 			throw new GameError("You can't review your own ship.");
 		if (s.status === 'approved' && input.decision !== 'approved')
 			throw new GameError('This ship is already approved. Ask an admin to undo it.');
@@ -494,7 +500,7 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 					status: 'approved',
 					tier: input.tier,
 					approvedHours: hours,
-					reviewerId: reviewer.id,
+					reviewerId: by,
 					// The fix form on an approved ship has no note box, so keep the one the maker already has.
 					reviewNote: input.note.trim() || (s.status === 'approved' ? s.reviewNote : null),
 					reviewedAt: now()
@@ -512,13 +518,13 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 					roundId: s.roundId,
 					refType: 'ship',
 					refId: s.id,
-					actorId: reviewer.id
+					actorId: by
 				})
 				.onConflictDoUpdate({
 					target: [schema.ledger.reason, schema.ledger.refType, schema.ledger.refId],
-					set: { amount, actorId: reviewer.id }
+					set: { amount, actorId: by }
 				});
-			const goalPaid = await settleGoal(tx, s, hours, reviewer.id);
+			const goalPaid = await settleGoal(tx, s, hours, by);
 			await tx
 				.insert(schema.unifiedOutbox)
 				.values({ shipId: s.id, state: 'waiting' })
@@ -531,7 +537,7 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 				if (!decided || decided === e.status) continue;
 				await tx
 					.update(schema.questEntries)
-					.set({ status: decided, reviewerId: reviewer.id, reviewedAt: now() })
+					.set({ status: decided, reviewerId: by, reviewedAt: now() })
 					.where(eq(schema.questEntries.id, e.id));
 				if (decided === 'approved' && e !== flat) {
 					const unlocked = await tx
@@ -553,7 +559,7 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 					);
 				}
 			}
-			const bonus = s.status === 'approved' ? 0 : await payReferral(tx, s, reviewer.id);
+			const bonus = s.status === 'approved' ? 0 : await payReferral(tx, s, by);
 			const unchanged =
 				s.status === 'approved' && s.tier === input.tier && s.approvedHours === hours;
 			if (!unchanged)
@@ -575,7 +581,7 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 			if (input.decision === 'rejected')
 				await tx
 					.update(schema.questEntries)
-					.set({ status: 'rejected', reviewerId: reviewer.id, reviewedAt: now() })
+					.set({ status: 'rejected', reviewerId: by, reviewedAt: now() })
 					.where(
 						and(eq(schema.questEntries.shipId, shipId), eq(schema.questEntries.status, 'pending'))
 					);
@@ -583,7 +589,7 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 				.update(schema.ships)
 				.set({
 					status: input.decision,
-					reviewerId: reviewer.id,
+					reviewerId: by,
 					reviewNote: input.note.trim(),
 					reviewedAt: now()
 				})
@@ -604,12 +610,6 @@ export async function reviewShip(reviewer: SessionUser, shipId: number, input: R
 			if (input.decision === 'rejected') await loseGoal(tx, shipId);
 			else await reopenGoal(tx, shipId);
 		}
-		await logAudit(
-			reviewer.id,
-			`ship.${input.decision}`,
-			{ type: 'ship', id: shipId },
-			{ ...input },
-			tx
-		);
+		await logAudit(by, `ship.${input.decision}`, { type: 'ship', id: shipId }, { ...input }, tx);
 	});
 }

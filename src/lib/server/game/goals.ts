@@ -160,7 +160,7 @@ export async function settleGoal(
 	tx: Tx,
 	ship: { id: number; claimedHours: number },
 	approvedHours: number,
-	actorId: number
+	actorId: number | null
 ) {
 	const [goal] = await tx
 		.select()
