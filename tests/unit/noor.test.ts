@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noorReview, noorShip, type NoorEvent } from '../../src/lib/game/noor.js';
+import { noorBeat, noorReview, noorShip, type NoorEvent } from '../../src/lib/game/noor.js';
 
 const input = {
 	appUrl: 'https://hideout.example',
@@ -29,6 +29,40 @@ const input = {
 	kairosUser: 'ident!1',
 	quests: [{ id: 3, title: 'Make a game', description: '' }]
 };
+
+it('sends a heartbeat without anything Noor has no use for', () => {
+	const beat = {
+		time: 1766225000.5,
+		project: 'mossy',
+		entity: '/home/maren/mossy/src/plants.js',
+		type: 'file',
+		category: 'coding',
+		editor: 'vscode',
+		user_agent: 'vscode/1.96',
+		lines: 120,
+		lineno: 44,
+		cursorpos: 9,
+		is_write: null,
+		ai_session: null,
+		human_line_changes: null,
+		machine: 'maren-laptop'
+	};
+	expect(noorBeat(beat)).toEqual({
+		at: '2025-12-20T10:03:20.500Z',
+		project: 'mossy',
+		file: '/home/maren/mossy/src/plants.js',
+		kind: 'coding',
+		editor: 'vscode',
+		agent: 'vscode/1.96',
+		lines: 120,
+		line: 44,
+		column: 9,
+		write: false,
+		session: null,
+		typed: null
+	});
+	expect(noorBeat({ ...beat, type: 'domain', entity: 'example.com' }).file).toBeNull();
+});
 
 describe('sending a ship to Noor', () => {
 	it('sends whole seconds, full links and a short name', () => {

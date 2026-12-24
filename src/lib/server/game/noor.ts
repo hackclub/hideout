@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { db, schema, type Tx } from '../db/index.js';
 import { config } from '../config.js';
+import * as hackatime from '../services/hackatime.js';
 import * as kairos from '../services/kairos.js';
 import * as noor from '../services/noor.js';
-import { noorReview, noorShip, type NoorEvent } from '../../game/noor.js';
+import { noorBeat, noorReview, noorShip, type NoorEvent } from '../../game/noor.js';
 import { logAudit } from '../audit.js';
 import { shipQuests } from './quests.js';
 import { reviewShip } from './ships.js';
@@ -134,7 +135,10 @@ async function sendWaiting() {
 		await db
 			.insert(n)
 			.values({ shipId: r.ship.id, shippedAt })
-			.onConflictDoUpdate({ target: n.shipId, set: { shippedAt, noorId: null } });
+			.onConflictDoUpdate({
+				target: n.shipId,
+				set: { shippedAt, noorId: null, beatsAt: null, beatsTries: 0 }
+			});
 		await track(r.ship.id, async () => {
 			if (!r.maker.slackId) throw new Error('The maker has no Slack ID.');
 			const quests = (await shipQuests(r.ship.id)).filter(
@@ -154,6 +158,59 @@ async function sendWaiting() {
 				.set({ noorId, open: true, error: null, syncedAt: new Date() })
 				.where(and(eq(n.shipId, r.ship.id), eq(n.shippedAt, shippedAt)));
 		});
+	}
+}
+
+const beatTries = 10;
+const beatRows = 1000;
+
+export async function sendHeartbeats() {
+	if (!noor.enabled()) return;
+	const [row] = await db
+		.select({
+			ship: schema.ships,
+			from: schema.rounds.buildStartsAt,
+			maker: schema.users,
+			tries: n.beatsTries
+		})
+		.from(n)
+		.innerJoin(schema.ships, eq(schema.ships.id, n.shipId))
+		.innerJoin(schema.rounds, eq(schema.rounds.id, schema.ships.roundId))
+		.innerJoin(schema.users, eq(schema.users.id, schema.ships.userId))
+		.where(and(eq(n.open, true), isNotNull(n.noorId), isNull(n.beatsAt)))
+		.orderBy(asc(n.beatsTries), asc(n.syncedAt))
+		.limit(1);
+	if (!row) return;
+	const { ship, maker, from, tries } = row;
+	const same = and(eq(n.shipId, ship.id), eq(n.shippedAt, ship.createdAt));
+	try {
+		let found = 0;
+		if (ship.hackatimeProjects.length) {
+			const start = ship.hoursFrom ?? from;
+			for await (const beats of hackatime.heartbeats(
+				maker,
+				ship.hackatimeProjects,
+				start,
+				ship.createdAt
+			))
+				for (let i = 0; i < beats.length; i += beatRows) {
+					const rows = beats.slice(i, i + beatRows).map(noorBeat);
+					await noor.addHeartbeats(ship.projectId, { rows });
+					found += rows.length;
+				}
+			if (!found) await noor.addHeartbeats(ship.projectId, { unavailable: true });
+		}
+		await db.update(n).set({ beatsAt: new Date() }).where(same);
+	} catch (e) {
+		const over = e instanceof hackatime.NoAccess || tries + 1 >= beatTries;
+		await db
+			.update(n)
+			.set({ beatsTries: tries + 1 })
+			.where(same);
+		if (!over) throw e;
+		console.error('[noor heartbeats]', ship.id, message(e));
+		await noor.addHeartbeats(ship.projectId, { unavailable: true });
+		await db.update(n).set({ beatsAt: new Date() }).where(same);
 	}
 }
 

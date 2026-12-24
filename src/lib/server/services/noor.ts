@@ -1,5 +1,5 @@
 import { config } from '../config.js';
-import type { NoorEvent, noorShip } from '../../game/noor.js';
+import type { NoorEvent, noorBeat, noorShip } from '../../game/noor.js';
 
 // A test key gets test decisions, and those must never pay a real player.
 export function enabled() {
@@ -33,6 +33,16 @@ export async function putShip(projectId: number, body: ReturnType<typeof noorShi
 	}
 	if (res.status !== 200 && res.status !== 201) throw failed('ship', res);
 	return (JSON.parse(res.text) as { ship: { id: string } }).ship.id;
+}
+
+export async function addHeartbeats(
+	projectId: number,
+	heartbeats: { rows: ReturnType<typeof noorBeat>[] } | { unavailable: true }
+) {
+	const res = await call('POST', `/projects/${projectId}/ship/evidence`, {
+		heartbeats: { source: 'hackatime', ...heartbeats }
+	});
+	if (res.status !== 202 && res.status !== 409) throw failed('heartbeats', res);
 }
 
 export async function withdraw(projectId: number) {

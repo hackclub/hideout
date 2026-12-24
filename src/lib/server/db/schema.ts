@@ -606,7 +606,9 @@ export const noorShips = pgTable('noor_ships', {
 	noorId: text('noor_id'),
 	open: boolean('open').notNull().default(false),
 	error: text('error'),
-	syncedAt: ts('synced_at')
+	syncedAt: ts('synced_at'),
+	beatsAt: ts('beats_at'),
+	beatsTries: integer('beats_tries').notNull().default(0)
 });
 
 export const noorEvents = pgTable('noor_events', {

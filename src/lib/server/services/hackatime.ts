@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { decrypt } from '../crypto.js';
+import type { Heartbeat } from '../../game/noor.js';
 
 export type HackatimeProject = { name: string; seconds: number };
 
@@ -72,4 +73,27 @@ export async function hoursFor(user: HackatimeUser, names: string[], since?: Dat
 	const all = await projects(user, since, until);
 	const seconds = all.filter((p) => names.includes(p.name)).reduce((sum, p) => sum + p.seconds, 0);
 	return Math.round((seconds / 3600) * 100) / 100;
+}
+
+export class NoAccess extends Error {}
+
+const step = 2 * 24 * 3600e3;
+
+export async function* heartbeats(user: HackatimeUser, names: string[], from: Date, to: Date) {
+	if (!user.hackatimeToken) throw new NoAccess('Hackatime is not connected.');
+	const authorization = `Bearer ${decrypt(user.hackatimeToken)}`;
+	for (let at = from.getTime(); at < to.getTime(); at += step) {
+		const url = new URL(`${config.hackatime.baseUrl}/api/v1/my/heartbeats`);
+		url.searchParams.set('start_time', new Date(at).toISOString());
+		url.searchParams.set('end_time', new Date(Math.min(at + step, to.getTime())).toISOString());
+		const res = await fetch(url, {
+			headers: { authorization },
+			signal: AbortSignal.timeout(30_000)
+		});
+		if (res.status === 401 || res.status === 403)
+			throw new NoAccess(`Hackatime heartbeats ${res.status}`);
+		if (!res.ok) throw new Error(`Hackatime heartbeats failed: ${res.status}`);
+		const body = (await res.json()) as { heartbeats?: Heartbeat[] };
+		yield (body.heartbeats ?? []).filter((h) => h.project && names.includes(h.project));
+	}
 }

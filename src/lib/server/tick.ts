@@ -7,7 +7,7 @@ import { autoAcceptExpired, remindBuilders, syncMerges } from './game/bugs.js';
 import { generateAssignments } from './game/rounds.js';
 import { flushUnified } from './game/unified.js';
 import { flushTelescreen } from './game/telescreen.js';
-import { syncNoor } from './game/noor.js';
+import { sendHeartbeats, syncNoor } from './game/noor.js';
 import { missGoals, remindGoals } from './game/goals.js';
 
 let running = false;
@@ -52,6 +52,7 @@ export async function tick() {
 		await step('sessions', () =>
 			db.delete(schema.sessions).where(lt(schema.sessions.expiresAt, new Date()))
 		);
+		await step('noor heartbeats', sendHeartbeats);
 	} finally {
 		running = false;
 	}

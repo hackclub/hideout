@@ -102,6 +102,39 @@ export function noorShip({
 	};
 }
 
+export type Heartbeat = {
+	time: number;
+	project: string | null;
+	entity: string | null;
+	type: string | null;
+	category: string | null;
+	editor: string | null;
+	user_agent: string | null;
+	lines: number | null;
+	lineno: number | null;
+	cursorpos: number | null;
+	is_write: boolean | null;
+	ai_session: string | null;
+	human_line_changes: number | null;
+};
+
+export function noorBeat(h: Heartbeat) {
+	return {
+		at: new Date(h.time * 1000).toISOString(),
+		project: h.project,
+		file: h.type === 'file' ? h.entity : null,
+		kind: h.category,
+		editor: h.editor,
+		agent: h.user_agent,
+		lines: h.lines,
+		line: h.lineno,
+		column: h.cursorpos,
+		write: h.is_write === true,
+		session: h.ai_session,
+		typed: h.human_line_changes
+	};
+}
+
 const hoursOf = (seconds: number) => Math.round(seconds / 36) / 100;
 
 export function noorReview(review: NonNullable<NoorEvent['review']>) {

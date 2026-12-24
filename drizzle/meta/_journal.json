@@ -176,6 +176,13 @@
       "when": 1798108059110,
       "tag": "0024_noor",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798113987650,
+      "tag": "0025_noor_heartbeats",
+      "breakpoints": true
     }
   ]
 }
